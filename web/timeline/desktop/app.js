@@ -787,6 +787,10 @@ __INCLUDE:git-panel/events.js__
         const link = e.target.closest("a.inline-file-link, a.local-file-link");
         if (!link) return;
         link.draggable = false;
+        if (e.altKey) {
+          fileLinkPress = null;
+          return;
+        }
         fileLinkPress = { x: e.clientX, y: e.clientY };
         const normalized = normalizeWorkspaceFilePath(filePathFromLinkAnchor(link));
         if (!normalized) return;
