@@ -293,7 +293,7 @@
       padding: 0.62em var(--code-block-padding-end) 0.62em var(--code-block-padding-start);
       margin: 0.75em 0;
       overflow-x: auto;
-      overflow-y: visible;
+      overflow-y: hidden;
       white-space: pre;
       word-break: normal;
       box-shadow: none;
