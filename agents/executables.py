@@ -7,6 +7,7 @@ import shlex
 import shutil
 
 from agents import agent_base_name
+from agents.claude.resolve_path import DEFAULT_CONFIG_DIR
 from agents.registry import AGENTS
 
 
@@ -18,17 +19,21 @@ def agent_executable_path(agent_name: str) -> str:
     return path
 
 
-def agent_launch_cmd(agent_name: str, *, native_log_path: str = "") -> str:
+def agent_launch_cmd(agent_name: str, *, native_log_path: str = "", resume: bool = True) -> str:
     base = agent_base_name(agent_name)
     agent = AGENTS[base]
+    extra = agent.launch_extra
     args = shlex.split(agent.launch_args)
     if native_log_path:
         path = Path(native_log_path)
-        if not path.is_file():
+        if resume and not path.is_file():
             raise FileNotFoundError(f"Native log not found for {agent_name}: {path}")
         if base == "claude":
-            args.extend(["--resume", str(path)])
-        else:
+            if path.parents[2] != DEFAULT_CONFIG_DIR:
+                extra += f" CLAUDE_CONFIG_DIR={shlex.quote(str(path.parents[2]))}"
+            if resume:
+                args.extend(["--resume", str(path)])
+        elif resume:
             if base == "codex":
                 with path.open(encoding="utf-8") as handle:
                     entry = json.loads(handle.readline())
@@ -50,4 +55,4 @@ def agent_launch_cmd(agent_name: str, *, native_log_path: str = "") -> str:
             else:
                 raise ValueError(f"No resume command for {agent_name}")
             args.extend([resume_flag, str(UUID(session_id))])
-    return f"exec {agent.launch_extra} {shlex.quote(agent_executable_path(agent_name))} {shlex.join(args)}".rstrip()
+    return f"exec {extra} {shlex.quote(agent_executable_path(agent_name))} {shlex.join(args)}".rstrip()

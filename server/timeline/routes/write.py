@@ -9,7 +9,7 @@ from urllib.parse import unquote as url_unquote
 
 from fs.log.paths import workspace_upload_dir
 from server.request import read_json_body
-from server.timeline.control import add_agent, remove_agent
+from server.timeline.control import _resume_native_logs, add_agent, remove_agent
 from tmux import TMUX, TMUX_SOCKET_NAME
 from tmux.session import respawn_pane
 from tmux.key_macro import run_key_macro
@@ -554,11 +554,13 @@ def _run_restart_command(state, target: str) -> tuple[int, dict]:
     if not agents:
         return 400, {"ok": False, "error": "target is required"}
     try:
+        native_logs = _resume_native_logs(state.timeline_name, agents)
         for agent in agents:
             pane_id = state.pane_id_for_agent(agent)
             if not pane_id:
                 return 400, {"ok": False, "error": f"pane not found for {agent}"}
-            ok, detail = respawn_pane(pane_id, workspace=state.workspace, command=agent_launch_cmd(agent), title=agent)
+            command = agent_launch_cmd(agent, native_log_path=native_logs.get(agent, ""), resume=False)
+            ok, detail = respawn_pane(pane_id, workspace=state.workspace, command=command, title=agent)
             if not ok:
                 return 400, {"ok": False, "error": detail or f"failed to restart {agent}"}
             state.native_log.remove_binding(agent)

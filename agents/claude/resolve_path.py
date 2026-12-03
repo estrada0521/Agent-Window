@@ -1,16 +1,34 @@
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 from pathlib import Path
 
-from agents.process_tree import process_tree
+from agents.process_tree import _PROBE_TIMEOUT_SEC, process_tree
+
+DEFAULT_CONFIG_DIR = Path.home() / ".claude"
+
+
+def config_dirs(pids: set[str]) -> dict[str, Path]:
+    out = subprocess.run(
+        ["ps", "-wwEo", "pid=,command=", "-p", ",".join(sorted(pids))],
+        capture_output=True,
+        text=True,
+        timeout=_PROBE_TIMEOUT_SEC,
+    ).stdout
+    dirs: dict[str, Path] = {}
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        match = re.search(r"\sCLAUDE_CONFIG_DIR=(.*?)(?=\s[A-Za-z_][A-Za-z0-9_]*=|$)", command)
+        dirs[pid] = Path(match.group(1)) if match else DEFAULT_CONFIG_DIR
+    return dirs
 
 
 def resolve_claude_session_jsonl_path(pane_id: str, pane_pid: str) -> str:
-    matches: list[dict] = []
-    sessions_root = Path.home() / ".claude" / "sessions"
-    for pid in process_tree(pane_pid):
-        record_path = sessions_root / f"{pid}.json"
+    matches: list[tuple[dict, Path]] = []
+    for pid, config_dir in config_dirs(process_tree(pane_pid)).items():
+        record_path = config_dir / "sessions" / f"{pid}.json"
         if not record_path.is_file():
             continue
         try:
@@ -24,17 +42,18 @@ def resolve_claude_session_jsonl_path(pane_id: str, pane_pid: str) -> str:
         tmux = str(record.get("tmux") or "").strip()
         if tmux and not tmux.endswith(f".{pane_id}"):
             continue
-        matches.append(record)
+        matches.append((record, config_dir))
 
     if not matches:
         return ""
     if len(matches) != 1:
         raise RuntimeError(f"multiple Claude sessions match pane {pane_id}")
 
-    session_id = str(matches[0].get("sessionId") or "").strip()
+    record, config_dir = matches[0]
+    session_id = str(record.get("sessionId") or "").strip()
     if not session_id:
         raise RuntimeError(f"Claude session record has no sessionId for pane {pane_id}")
-    candidates = list((Path.home() / ".claude" / "projects").glob(f"*/{session_id}.jsonl"))
+    candidates = list((config_dir / "projects").glob(f"*/{session_id}.jsonl"))
     if len(candidates) > 1:
         raise RuntimeError(f"multiple Claude logs match session {session_id}")
     return str(candidates[0]) if candidates else ""
