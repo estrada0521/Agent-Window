@@ -52,6 +52,7 @@ static const CGFloat kDefaultGlassCornerRadius = 26;
 @property (strong) NSGlassEffectView *sidebarGlass;
 @property (copy) NSString *fileDragPath;
 @property BOOL fileDragActive;
+@property (copy) NSArray<NSPasteboardType> *webDropTypes;
 @end
 
 static NSString *AgentBaseName(NSString *name) {
@@ -502,12 +503,20 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
     NSPoint loc = [self.webView convertPoint:event.locationInWindow fromView:nil];
     [item setDraggingFrame:NSMakeRect(loc.x - 16, loc.y - 16, 32, 32) contents:icon];
     self.fileDragActive = YES;
+    self.webDropTypes = self.webView.registeredDraggedTypes;
+    [self.webView unregisterDraggedTypes];
     if ([self.webView beginDraggingSessionWithItems:@[item] event:event source:self]) {
         [self.webView evaluateJavaScript:@"document.getElementById('deskTimelineFrame')?.contentWindow?.getSelection()?.removeAllRanges()" completionHandler:nil];
         return YES;
     }
-    self.fileDragActive = NO;
+    [self endFileDrag];
     return NO;
+}
+
+- (void)endFileDrag {
+    self.fileDragActive = NO;
+    self.fileDragPath = nil;
+    [self.webView registerForDraggedTypes:self.webDropTypes];
 }
 
 - (NSDragOperation)draggingSession:(NSDraggingSession *)session sourceOperationMaskForDraggingContext:(NSDraggingContext)context {
@@ -515,8 +524,7 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
 }
 
 - (void)draggingSession:(NSDraggingSession *)session endedAtPoint:(NSPoint)screenPoint operation:(NSDragOperation)operation {
-    self.fileDragActive = NO;
-    self.fileDragPath = nil;
+    [self endFileDrag];
 }
 
 - (NSString *)copyFiles:(NSArray<NSString *> *)paths {
