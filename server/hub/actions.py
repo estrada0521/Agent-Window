@@ -146,9 +146,11 @@ def _timeline_stats(log_path: Path) -> dict:
             entry = json.loads(line)
             updated = entry["timestamp"][:10]
             created = created or updated
-            if entry["sender"] == "system":
+            if entry["sender"] == "system" and not entry.get("external"):
                 continue
             name = _stats_sender_name(entry["sender"])
+            if entry.get("external") and name == "User":
+                name = "Others"
             counts[name] = counts.get(name, 0) + 1
     others = counts.pop("Others", 0)
     user = counts.pop("User", 0)

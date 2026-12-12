@@ -951,7 +951,7 @@ __INCLUDE:../../mobile-edge-swipe.js__
             revision &&
             revision !== previousRevision &&
             name !== viewedName &&
-            String(timeline.latest_message_sender || "").trim() !== "user"
+            (timeline.latest_message_external || String(timeline.latest_message_sender || "").trim() !== "user")
           ) {
             _mobUnreadTimelines.add(name);
           }

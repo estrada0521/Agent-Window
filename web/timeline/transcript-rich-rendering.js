@@ -128,6 +128,7 @@ __INCLUDE:markdown-tables.js__
       return `<span class="agent-icon-slot agent-icon-slot--thinking"><span class="${cls}" aria-hidden="true" style="--agent-icon-mask:url('${escapeHtml(agentIconSrc(name))}')"></span>${sub}</span>`;
     };
     const entryQualifiesForStreamReveal = (entry) => {
+      if (entry?.external) return true;
       const s = String(entry?.sender || "").trim().toLowerCase();
       return s !== "" && s !== "user" && s !== "system";
     };
@@ -218,7 +219,7 @@ __INCLUDE:markdown-tables.js__
       row._streamRevealTotalMs = totalDuration + STREAM_REVEAL_ANIM_MS + 80;
     };
     const metaAgentLabel = (name, textClass, iconSide = "right", { iconOnly = false } = {}) => {
-      const raw = (name || "").trim() || "unknown";
+      const raw = name?.trim() ? name : "unknown";
       const base = agentBaseName(raw);
       const hasIcon = AGENT_ICON_NAMES.has(base);
       const icon = hasIcon

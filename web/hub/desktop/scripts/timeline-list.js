@@ -517,7 +517,7 @@
           revision &&
           revision !== previousRevision &&
           name !== _deskSelectedTimelineName &&
-          String(timeline.latest_message_sender || "").trim() !== "user"
+          (timeline.latest_message_external || String(timeline.latest_message_sender || "").trim() !== "user")
         ) {
           _deskUnreadTimelines.add(name);
         }

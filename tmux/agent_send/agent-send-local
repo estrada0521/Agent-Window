@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+import argparse
+import fcntl
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from uuid import uuid4
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from agents import agent_base_name
+from agents.registry import AGENTS
+from fs.log.jsonl import append_jsonl_entry
+from fs.log.meta import log_workspace
+from fs.log.paths import log_jsonl_path, normalize_workspace, sanitize_timeline_name
+from tmux import run_tmux
+from tmux.agent_send.send import sender_payload
+from tmux.send_keys import deliver_text_to_pane
+from tmux.session import agent_topology, live_sessions
+
+
+def send(timeline, sender, target, body):
+    log_path = log_jsonl_path(timeline)
+    workspace = normalize_workspace(log_workspace(timeline))
+    if not log_path.is_file():
+        raise RuntimeError(f"log is unavailable: {log_path}")
+    sessions = [name for name, path in live_sessions() if normalize_workspace(path) == workspace]
+    if len(sessions) != 1:
+        raise RuntimeError(f"expected one live tmux session for {timeline}, found {len(sessions)}")
+    pane = next((pane for pane in agent_topology("=" + sessions[0]) if pane.name == target), None)
+    if pane is None or agent_base_name(pane.name) not in AGENTS:
+        raise RuntimeError(f"agent instance not found: {target}")
+    state = run_tmux(["display-message", "-p", "-t", pane.pane_id, "#{pane_id}\t#{pane_current_command}"], timeout=2)
+    pane_id, _, command = state.stdout.strip().partition("\t")
+    if state.returncode != 0 or pane_id != pane.pane_id or not command:
+        raise RuntimeError(f"cannot read agent pane: {target}")
+    shells = {Path(line).name for line in Path("/etc/shells").read_text().splitlines() if line.startswith("/")}
+    if Path(command).name.lstrip("-") in shells | {"ash", "fish", "nu", "pwsh"}:
+        raise RuntimeError(f"agent pane is running a shell: {target}")
+    error = deliver_text_to_pane(run_tmux, pane.pane_id, sender_payload(sender, body), paste=True)
+    if error:
+        raise RuntimeError(error)
+
+    try:
+        append_jsonl_entry(log_path, {
+            "id": uuid4().hex,
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "sender": sender,
+            "targets": [target],
+            "message": body,
+            "external": True,
+        }, create=False)
+    except (OSError, ValueError) as exc:
+        print(f"Delivered to {target}, but recording failed: {exc}", file=sys.stderr)
+        return 3
+    print(f"Delivered to {target} and recorded in {timeline}.")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Send stdin to an agent on an active Agent Window timeline.")
+    parser.add_argument("--timeline", required=True)
+    parser.add_argument("--sender", required=True)
+    parser.add_argument("--target", required=True, help="exact agent instance name")
+    args = parser.parse_args()
+    if not args.timeline or sanitize_timeline_name(args.timeline) != args.timeline:
+        parser.error("invalid timeline name")
+    if not args.sender.strip() or re.search(r"[\x00-\x1f\x7f-\x9f]", args.sender):
+        parser.error("sender must be one line of text")
+
+    try:
+        body = sys.stdin.read().replace("\r\n", "\n")
+        if not body.strip() or re.search(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", body):
+            raise ValueError("stdin must contain nonempty text without terminal control characters")
+        log_path = log_jsonl_path(args.timeline)
+        directory = os.open(log_path.parent, os.O_RDONLY)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX)
+            return send(args.timeline, args.sender, args.target, body)
+        finally:
+            os.close(directory)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        print(f"Delivery failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

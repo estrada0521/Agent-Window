@@ -108,6 +108,15 @@ Agent WindowにおけるAgentプロセスは、tmux内で動く通常のCLIで�
 
 `tmux/agent_send/SKILL.md`を利用すれば、A2A通信ができます。プロトコルはなく、宛先のPaneに`[From: Claude]`のようなprefix付きで`tmux send-keys`が実行されます。使う場合は、`tmux/agent_send/agent-send`へのPATHを配線します。
 
+外部のローカルプロセスからは、稼働中のタイムライン名とエージェントの正確なインスタンス名を指定し、標準入力で本文を渡します。
+
+```sh
+printf '%s\n' '更新したレポートができました。' |
+  ./tmux/agent_send/agent-send-local --timeline MyTimeline --sender 'Example Assistant' --target codex-2
+```
+
+終了コード `0` は送信と記録の成功、`3` は送信済み・記録失敗です。他の非ゼロ値は引数または送信のエラーです。
+
 </details>
 
 <details>

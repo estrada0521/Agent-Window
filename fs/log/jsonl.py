@@ -9,7 +9,7 @@ import re
 from datetime import datetime, timedelta
 
 
-def append_jsonl_entry(path: Path | str, entry: dict) -> dict:
+def append_jsonl_entry(path: Path | str, entry: dict, *, create: bool = True) -> dict:
     target = Path(path)
     entry = {
         **entry,
@@ -18,9 +18,11 @@ def append_jsonl_entry(path: Path | str, entry: dict) -> dict:
         ).hexdigest()[:12],
     }
     line = json.dumps(entry, ensure_ascii=False) + "\n"
-    with target.open("a", encoding="utf-8") as handle:
+    with target.open("a" if create else "r+", encoding="utf-8") as handle:
         fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
         try:
+            if not create:
+                handle.seek(0, os.SEEK_END)
             handle.write(line)
             handle.flush()
         finally:

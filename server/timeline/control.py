@@ -140,7 +140,7 @@ def _resume_native_logs(timeline_name: str, instances: list[str]) -> dict[str, s
         if sender in pending and entry.get("native_log_path"):
             paths[sender] = entry["native_log_path"]
             pending.remove(sender)
-        elif sender == "system":
+        elif sender == "system" and not entry.get("external"):
             if entry["message"].startswith("Add Agent: "):
                 pending.discard(entry["message"][len("Add Agent: "):])
     return paths

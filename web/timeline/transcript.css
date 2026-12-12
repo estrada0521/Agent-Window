@@ -40,7 +40,7 @@
 .sender-label {
       font-weight: normal;
       color: var(--muted);
-      text-transform: capitalize;
+      white-space: pre-wrap;
     }
 
 @keyframes msgReveal {

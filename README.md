@@ -108,6 +108,15 @@ Messages are sent with `tmux send-keys`; incoming messages are read from the CLI
 
 Use `tmux/agent_send/SKILL.md` for agent-to-agent communication. There is no protocol: `tmux send-keys` sends text to the recipient's pane with a prefix such as `[From: Claude]`. To use it, add `tmux/agent_send/agent-send` to your PATH.
 
+From any local process, send stdin to an exact agent instance on an active timeline:
+
+```sh
+printf '%s\n' 'The updated report is ready.' |
+  ./tmux/agent_send/agent-send-local --timeline MyTimeline --sender 'Example Assistant' --target codex-2
+```
+
+Exit status `0` means the message was sent and recorded. Status `3` means it was sent but recording failed. Other nonzero statuses indicate a usage or delivery error.
+
 </details>
 
 <details>

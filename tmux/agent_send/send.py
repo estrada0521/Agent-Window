@@ -70,7 +70,7 @@ class AgentSender:
         sender = next((pane.name for pane in topology if pane.pane_id == self.pane_id), None)
         if not sender:
             raise RuntimeError("Cannot resolve current sender.")
-        delivery_payload = sender_payload(sender, payload)
+        delivery_payload = sender_payload(sender, payload.removeprefix("\n"))
         panes_by_target = delivery_panes(target_spec, sender, topology)
         if not panes_by_target:
             raise RuntimeError("No target panes resolved.")
@@ -159,5 +159,4 @@ def notify_delivered_agents(agents: list[str], workspace: str) -> None:
 
 
 def sender_payload(sender: str, payload: str) -> str:
-    body = payload[1:] if payload.startswith("\n") else payload
-    return f"[From: {sender}]\n{body}\n"
+    return f"[From: {sender}]\n{payload}\n"

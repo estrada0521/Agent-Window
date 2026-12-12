@@ -5,7 +5,8 @@
       const targets = Array.isArray(entry?.targets) ? entry.targets : [];
       return targets.map((target) => String(target || "").trim().toLowerCase()).filter(Boolean).sort().join("\u001f");
     };
-    const entryPeerKey = (sender, targetsSig) => {
+    const entryPeerKey = (sender, targetsSig, external) => {
+      if (external) return `external:${sender}:targets:${targetsSig}`;
       if (!sender || sender === "system") return "";
       const targets = targetsSig ? targetsSig.split("\u001f").filter(Boolean) : [];
       if (sender === "user") {
@@ -20,13 +21,13 @@
       let currentPeerKey = "";
       let seenDirectionsForPeer = new Set();
       for (const entry of (entries || [])) {
-        const sender = String(entry?.sender || "").trim().toLowerCase();
+        const sender = entry.external ? entry.sender : String(entry.sender || "").trim().toLowerCase();
         const contextHash = entry.context_hash;
         const targetsSig = entryTargetsSignature(entry);
-        if (!sender || sender === "system") {
+        if (!sender || (!entry.external && sender === "system")) {
           continue;
         }
-        const peerKey = entryPeerKey(sender, targetsSig);
+        const peerKey = entryPeerKey(sender, targetsSig, entry.external);
         if (!peerKey) continue;
         if (peerKey !== currentPeerKey) {
           currentPeerKey = peerKey;

@@ -24,32 +24,33 @@
 __INCLUDE:messages-data.js__
     const buildMsgHTML = (entry, options = {}) => {
         const safeEntry = (entry && typeof entry === "object") ? entry : {};
-        if (safeEntry.sender === "system") {
+        if (!safeEntry.external && safeEntry.sender === "system") {
           const systemMessage = formatSystemMessageHtml(safeEntry.message || "");
           const systemTitle = systemMessage.replaceAll('"', "&quot;").replace(/<[^>]+>/g, "");
           const contextHash = escapeHtml(safeEntry.context_hash);
           const icon = safeEntry.commit_hash ? commitIcon : "";
           return `<div class="sysmsg-row" data-context-hash="${contextHash}" data-sender="system"${safeEntry.commit_hash ? ` data-commit-hash="${escapeHtml(safeEntry.commit_hash)}" data-commit-repo="${escapeHtml(safeEntry.commit_repo || "")}"` : ""}><span class="sysmsg-text" title="${systemTitle}">${icon}${systemMessage}</span></div>`;
         }
-        const cls = roleClass(safeEntry.sender);
+        const cls = safeEntry.external && agentBaseName(safeEntry.sender) === "user"
+          ? "agent" : roleClass(safeEntry.sender);
         const entryTargets = Array.isArray(safeEntry.targets) ? safeEntry.targets : [];
         const targetIconOnly = (t) => agentBaseName(t) !== "user";
         const targetSpans = (entryTargets.length > 0
           ? entryTargets.map(t => metaAgentLabel(t, "target-name", "right", { iconOnly: targetIconOnly(t) }))
           : [metaAgentLabel("no target", "target-name", "right", { iconOnly: true })]).join(`<span class="meta-agent-sep">,</span>`);
-        const body = stripSenderPrefix(safeEntry.message || "");
+        const body = messageText(safeEntry);
         const rawAttr = escapeHtml(body).replaceAll('"', "&quot;");
         const previewAttr = escapeHtml(body.slice(0, 80)).replaceAll('"', "&quot;");
         const contextHash = escapeHtml(safeEntry.context_hash);
         const targetMeta = `<span class="targets">${targetSpans}</span>`;
-        const sender = escapeHtml(safeEntry.sender || "unknown");
+        const sender = escapeHtml(safeEntry.sender || "unknown").replaceAll('"', "&quot;");
         const isUser = cls === "user";
-        const isCollapsibleMessage = isCollapsibleMessageSender(safeEntry.sender);
+        const isCollapsibleMessage = safeEntry.external || isCollapsibleMessageSender(safeEntry.sender);
         const hideMetaRow = !!options.hideMetaRow;
         const metaHiddenClass = hideMetaRow ? " meta-hidden" : "";
         const copyButtonHtml = (extraClass = "") => `<button class="copy-btn${extraClass}" type="button" title="Copy" aria-label="Copy" data-copy-icon="${escapeHtml(copyIcon).replaceAll('"', "&quot;")}" data-check-icon="${escapeHtml(checkIcon).replaceAll('"', "&quot;")}">${copyIcon}</button>`;
         const messageBodyHtml = `<div class="md-body">${renderMarkdown(body)}</div>`;
-        const senderHtml = metaAgentLabel(safeEntry.sender || "unknown", "sender-label", "right", { iconOnly: true });
+        const senderHtml = metaAgentLabel(safeEntry.sender || "unknown", "sender-label", "right", { iconOnly: AGENT_ICON_NAMES.has(agentBaseName(safeEntry.sender)) });
         const metaRowHtml = hideMetaRow
           ? ""
           : (isUser
@@ -59,7 +60,7 @@ __INCLUDE:messages-data.js__
         const timeHtml = messageTime ? `<span class="message-time">${escapeHtml(messageTime)}</span>` : "";
         const copyZoneHtml = `<div class="message-hover-copy-zone">${timeHtml}${copyButtonHtml(" message-hover-copy")}</div>`;
 
-        return `<article class="message-row ${cls}${metaHiddenClass}" data-context-hash="${contextHash}" data-sender="${sender}">
+        return `<article class="message-row ${cls}${metaHiddenClass}" data-context-hash="${contextHash}" data-sender="${sender}"${safeEntry.external ? ' data-external="1"' : ""}>
         <div class="message ${cls}" data-raw="${rawAttr}" data-preview="${previewAttr}">
         ${metaRowHtml}
         <div class="message-body-row">

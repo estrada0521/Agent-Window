@@ -13,7 +13,7 @@
       return !!normalized && normalized !== "system";
     };
     const isCollapsibleMessageRow = (row) =>
-      row.classList.contains("message-row") && isCollapsibleMessageSender(row.dataset.sender);
+      row.classList.contains("message-row") && (row.dataset.external || isCollapsibleMessageSender(row.dataset.sender));
     const syncMessageCollapse = (scope = document) => {
       const rows = scope.matches?.("article.message-row")
         ? (isCollapsibleMessageRow(scope) ? [scope] : [])
@@ -72,6 +72,7 @@
       return `<div class="conversation-empty" aria-hidden="true"></div>`;
     };
     const stripSenderPrefix = (value) => value.replace(/^\[From:\s*[^\]]+\]\s*/i, "");
+    const messageText = (entry) => entry.external ? entry.message : stripSenderPrefix(entry.message || "");
     const normalizedTimelineTargets = (rawTargets) => {
       return Array.isArray(rawTargets)
         ? rawTargets.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim())

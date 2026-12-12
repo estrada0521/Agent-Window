@@ -26,7 +26,7 @@
           && data.server_instance === currentServerInstance
           && data.entries.some((entry) =>
             entry.context_hash && !previousIds.has(entry.context_hash)
-            && entry.sender && entry.sender !== "user" && entry.sender !== "system");
+            && (entry.external || (entry.sender && entry.sender !== "user" && entry.sender !== "system")));
         currentServerInstance = data.server_instance;
         if (window.parent === window && data.server_instance !== SERVER_INSTANCE_SEED) {
           setResidentError("server-restarted", "Server restarted; reload");

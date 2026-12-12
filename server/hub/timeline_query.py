@@ -27,25 +27,26 @@ class LiveTimelines:
     detail: str = ""
 
 
-def _compact_message_preview(entry: dict[str, Any]) -> dict[str, str]:
+def _compact_message_preview(entry: dict[str, Any]) -> dict[str, str | bool]:
     sender = entry["sender"]
-    if sender == "system":
+    if sender == "system" and not entry.get("external"):
         return {"sender": "", "text": "", "revision": ""}
     message = entry["message"].strip()
     if not message:
         return {"sender": "", "text": "", "revision": ""}
-    compact = re.sub(r"^\[From:\s*[^\]]+\]\s*", "", message, flags=re.IGNORECASE)
-    compact = re.sub(r"\s+", " ", compact)
+    if not entry.get("external"):
+        message = re.sub(r"^\[From:\s*[^\]]+\]\s*", "", message, flags=re.IGNORECASE)
+    compact = re.sub(r"\s+", " ", message)
     compact = compact.strip()
     compact = compact[:140].rstrip()
     if not compact:
         return {"sender": "", "text": "", "revision": ""}
     context_hash = entry["context_hash"]
     revision = f"{context_hash}:{entry['native_log_offset']}" if "native_log_offset" in entry else context_hash
-    return {"sender": sender, "text": compact, "revision": revision}
+    return {"sender": sender, "text": compact, "revision": revision, "external": bool(entry.get("external"))}
 
 
-def latest_message_preview(log_path: Path) -> dict[str, str]:
+def latest_message_preview(log_path: Path) -> dict[str, str | bool]:
     for entry in iter_log_entries_reversed(log_path):
         preview = _compact_message_preview(entry)
         if preview["text"]:
@@ -62,6 +63,7 @@ def build_timeline_record(*, name: str, workspace: str) -> dict:
         "latest_message_sender": preview["sender"],
         "latest_message_preview": preview["text"],
         "latest_message_revision": preview["revision"],
+        "latest_message_external": preview.get("external", False),
     }
 
 

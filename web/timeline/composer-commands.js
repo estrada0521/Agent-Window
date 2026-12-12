@@ -7,7 +7,7 @@
       }
       const entry = displayEntriesForData(latestPayloadData).find((entry) => entry.context_hash === contextHash);
       if (!entry) throw new Error("Message unavailable");
-      return action === "copyLogEntry" ? JSON.stringify(entry) : stripSenderPrefix(entry.message);
+      return action === "copyLogEntry" ? JSON.stringify(entry) : messageText(entry);
     };
     let _lastCmdItemsData = [];
     let cancelCmdAutocompleteLoading = () => {};
@@ -418,7 +418,7 @@
           const entry = displayEntriesForData(latestPayloadData).find((entry) => entry.context_hash === row.dataset.contextHash);
           window.parent.postMessage({ type: "show-message-context-menu", payload: {
             x: e.clientX, y: e.clientY, contextHash: row.dataset.contextHash,
-            agent: row.dataset.sender !== "user" && row.dataset.sender !== "system",
+            agent: !!row.dataset.external || (row.dataset.sender !== "user" && row.dataset.sender !== "system"),
             nativeLogAvailable: !!entry?.native_log_path && entry.native_log_offset != null,
           } }, "*");
           return;
