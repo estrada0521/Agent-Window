@@ -102,10 +102,7 @@ class AgentSender:
                 "message": delivery_payload,
             },
         )
-        try:
-            notify_delivered_agents(delivered, self.workspace)
-        except (OSError, http.client.HTTPException, RuntimeError) as exc:
-            print(f"Delivered, but Agent Window was not notified: {exc}", file=sys.stderr)
+        notify_delivered_agents(delivered, self.workspace)
 
         display = delivery_payload if len(delivery_payload) <= 200 else delivery_payload[:200] + "..."
         print(f"The following was sent to {', '.join(delivered)}:\n{display}")
@@ -154,6 +151,8 @@ def notify_delivered_agents(agents: list[str], workspace: str) -> None:
         detail = response.read().decode("utf-8", errors="replace").strip()
         if not 200 <= response.status < 300:
             raise RuntimeError(detail or f"Hub returned {response.status}")
+    except (OSError, http.client.HTTPException, RuntimeError) as exc:
+        print(f"Delivered, but Agent Window was not notified: {exc}", file=sys.stderr)
     finally:
         connection.close()
 

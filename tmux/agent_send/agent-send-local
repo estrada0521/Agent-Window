@@ -17,7 +17,7 @@ from fs.log.jsonl import append_jsonl_entry
 from fs.log.meta import log_workspace
 from fs.log.paths import log_jsonl_path, normalize_workspace, sanitize_timeline_name
 from tmux import run_tmux
-from tmux.agent_send.send import sender_payload
+from tmux.agent_send.send import notify_delivered_agents, sender_payload
 from tmux.send_keys import deliver_text_to_pane
 from tmux.session import agent_topology, live_sessions
 
@@ -43,6 +43,7 @@ def send(timeline, sender, target, body):
     error = deliver_text_to_pane(run_tmux, pane.pane_id, sender_payload(sender, body), paste=True)
     if error:
         raise RuntimeError(error)
+    notify_delivered_agents([target], workspace)
 
     try:
         append_jsonl_entry(log_path, {
