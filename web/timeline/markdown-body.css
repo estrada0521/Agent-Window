@@ -404,6 +404,14 @@
       opacity: 1;
     }
 
+    .message.user .md-body blockquote {
+      border-top: thin solid var(--scrollbar-thumb);
+      border-right: thin solid var(--scrollbar-thumb);
+      border-bottom: thin solid var(--scrollbar-thumb);
+      border-left-color: var(--fg);
+      background: none;
+    }
+
     .md-body blockquote p {
       margin-bottom: 0;
     }
