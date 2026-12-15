@@ -28,7 +28,7 @@
         return;
       }
       ensureKatexReady().then((ready) => {
-        if (ready) applyMath();
+        if (ready) keepConversationPosition(applyMath);
       });
     };
 __INCLUDE:markdown-tables.js__

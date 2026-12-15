@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import subprocess
 import time
+from functools import cache
 from pathlib import Path
 
 from fs.files.ignore import FileIndexIgnoreRules
@@ -336,10 +337,7 @@ class WorkspaceFiles:
         self._require_workspace()
         return self._search_paths()
 
-    def resolve_file_reference(self, query: str) -> str:
-        raw_query = str(query or "").strip()
-        if not raw_query:
-            return ""
+    def _resolve_file_reference(self, raw_query: str, list_paths) -> str:
         if raw_query.startswith("~") or os.path.isabs(raw_query):
             full = self.resolve_path(raw_query)
             return full if os.path.isfile(full) else ""
@@ -351,21 +349,15 @@ class WorkspaceFiles:
         tail = "/" + rel.lower()
         matches = sorted({
             path
-            for path in (entry["path"] for entry in self.list_files())
+            for path in list_paths()
             if ("/" + path.lower()).endswith(tail)
         })
         return matches[0] if len(matches) == 1 else ""
 
     def resolve_file_references(self, queries: list[str]) -> dict[str, str]:
-        result: dict[str, str] = {}
-        seen: set[str] = set()
-        for raw in queries:
-            query = raw.strip()
-            if not query or query in seen:
-                continue
-            seen.add(query)
-            result[query] = self.resolve_file_reference(query)
-        return result
+        list_paths = cache(lambda: [entry["path"] for entry in self.list_files()])
+        unique = {raw.strip() for raw in queries} - {""}
+        return {query: self._resolve_file_reference(query, list_paths) for query in unique}
 
     def search_files(self, query: str, limit: int):
         def hydrate_size(entry: dict) -> dict:

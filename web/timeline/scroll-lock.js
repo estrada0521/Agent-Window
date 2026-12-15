@@ -100,6 +100,19 @@
       messagesEl.scrollTop += drift;
       queueMicrotask(() => { _programmaticScroll = false; });
     };
+    const keepConversationPosition = (mutate) => {
+      if (!_stickyToBottom) {
+        const anchor = captureViewportCenterAnchor();
+        mutate();
+        restoreViewportCenterAnchor(anchor);
+        return;
+      }
+      const fromBottom = messagesEl.scrollHeight - messagesEl.scrollTop;
+      mutate();
+      _programmaticScroll = true;
+      messagesEl.scrollTop = messagesEl.scrollHeight - fromBottom;
+      queueMicrotask(() => { _programmaticScroll = false; });
+    };
     const isNearBottom = () => {
       return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < STICKY_THRESHOLD;
     };

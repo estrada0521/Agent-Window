@@ -67,9 +67,9 @@ __INCLUDE:file-autocomplete.js__
         const pump = () => {
           if (runId !== _linkifyInlineCodeRunSeq) return;
           const end = Math.min(i + LINKIFY_INLINE_CODE_CHUNK, parsedEntries.length);
-          while (i < end) {
-            processEl(parsedEntries[i++]);
-          }
+          keepConversationPosition(() => {
+            while (i < end) processEl(parsedEntries[i++]);
+          });
           if (i < parsedEntries.length) {
             requestAnimationFrame(pump);
             return;
@@ -103,7 +103,7 @@ __INCLUDE:file-autocomplete.js__
       void Promise.all([
         resolveInlineCodeFilePaths(candidates.map((item) => item.path)),
         ensureFileIconTheme(),
-      ]).then(([resolved]) => {
+      ]).then(([resolved]) => keepConversationPosition(() => {
         candidates.forEach(({ anchor, path, href }) => {
           if (!anchor.isConnected) return;
           const resolvedPath = resolved.get(path) || "";
@@ -130,7 +130,7 @@ __INCLUDE:file-autocomplete.js__
           }
           appendInlineFileLinkIcon(anchor, resolvedPath);
         });
-      });
+      }));
     };
     const buildAutocompleteFileItem = (entry) => {
       const path = entry.path;
