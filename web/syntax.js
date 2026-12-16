@@ -32,8 +32,8 @@
           const hasBase = /\.hljs(?![\w-])/.test(selector);
           selector = selector.replace(/\.hljs(?![\w-])/g, ".aw-syntax");
           const codeSelector = `${hasBase ? "" : ".aw-syntax "}${selector}`;
-          const opposite = mode === "light" ? "dark" : "light";
-          return `:root[data-syntax-theme="${mode}"] ${codeSelector}, :root[data-syntax-theme="${opposite}"] .message.user .message-body-row ${codeSelector}`;
+          const themed = `:root[data-syntax-theme="${mode}"] ${codeSelector}`;
+          return mode === "dark" ? `${themed}, :root[data-syntax-theme="light"] .message.user .message-body-row ${codeSelector}` : themed;
         });
         if (selectors.length) output.push(`${selectors.join(",")} { color: ${color}; }`);
       }

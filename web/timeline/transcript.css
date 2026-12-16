@@ -94,13 +94,17 @@
     }
 
 .message.user {
-      --user-bubble-bg: var(--fg);
       background: transparent;
       border-color: transparent;
       box-shadow: none;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       color: var(--fg);
+    }
+
+html[data-theme="dark"] .message.user .message-body-row {
+      background: rgb(20, 20, 20);
+      border: 0.5px solid var(--panel-row-border);
     }
 
 .message.user .md-body {

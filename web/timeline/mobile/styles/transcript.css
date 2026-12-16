@@ -42,18 +42,21 @@ __INCLUDE:../../transcript.css__
       position: relative;
     }
 
-    .message.user .message-body-row {
-      display: block;
-      --user-bubble-side-space: 0.3em;
-      padding: 0.65em calc(0.9em + var(--user-bubble-side-space));
-      border-radius: 1.9em;
+    html[data-theme="light"] .message.user .message-body-row {
+      background: rgb(var(--light-fg-rgb));
       --fg-rgb: var(--bg-rgb);
       --fg: rgb(var(--fg-rgb));
       --fg-bold: var(--bg);
       --muted: rgba(var(--bg-rgb), 0.65);
       --icon-fg: var(--bg);
+    }
+
+    .message.user .message-body-row {
+      display: block;
+      --user-bubble-side-space: 0.3em;
+      padding: 0.65em calc(0.9em + var(--user-bubble-side-space));
+      border-radius: 1.9em;
       color: var(--fg);
-      background: var(--user-bubble-bg);
       width: calc(100% + 2 * var(--user-bubble-side-space));
       max-width: calc(100% + 2 * var(--user-bubble-side-space));
       margin-left: calc(-1 * var(--user-bubble-side-space));

@@ -39,14 +39,6 @@ __INCLUDE:../../transcript.css__
       box-sizing: border-box;
     }
 
-    html[data-theme="light"] .message.user {
-      --user-bubble-bg: rgb(__DESKTOP_TIMELINE_DARK_BG_CHANNELS__);
-    }
-
-    html[data-theme="dark"] .message.user {
-      --user-bubble-bg: rgb(220, 220, 218);
-    }
-
     .message-body-row {
       display: flex;
       align-items: flex-start;
@@ -60,7 +52,6 @@ __INCLUDE:../../transcript.css__
       padding: 0.55em calc(0.9em + var(--user-bubble-side-space));
       border-radius: 1.5em;
       color: var(--fg);
-      background: var(--user-bubble-bg);
       width: calc(100% + 2 * var(--user-bubble-side-space));
       max-width: calc(100% + 2 * var(--user-bubble-side-space));
       margin-left: calc(-1 * var(--user-bubble-side-space));
@@ -68,15 +59,8 @@ __INCLUDE:../../transcript.css__
     }
 
     html[data-theme="light"] .message.user .message-body-row {
+      background: rgb(__DESKTOP_TIMELINE_DARK_BG_CHANNELS__);
       --fg-rgb: __TEXT_USER_DESKTOP_LIGHT_CHANNELS__;
-      --fg: rgb(var(--fg-rgb));
-      --fg-bold: var(--fg);
-      --muted: rgba(var(--fg-rgb), 0.65);
-      --icon-fg: var(--fg);
-    }
-
-    html[data-theme="dark"] .message.user .message-body-row {
-      --fg-rgb: __TEXT_PRIMARY_DESKTOP_LIGHT_CHANNELS__;
       --fg: rgb(var(--fg-rgb));
       --fg-bold: var(--fg);
       --muted: rgba(var(--fg-rgb), 0.65);

@@ -1,5 +1,4 @@
-    html[data-mobile-timeline][data-theme="light"],
-    html[data-mobile-timeline][data-theme="dark"] .message.user .message-body-row {
+    html[data-mobile-timeline][data-theme="light"] {
       --code-bg: rgba(0, 0, 0, 0.05);
       --inline-code-bg: rgba(0, 0, 0, 0.05);
       --inline-code-fg: rgb(__TEXT_INLINE_CODE_MOBILE_LIGHT_CHANNELS__);
@@ -18,8 +17,7 @@
       --table-line: rgba(255, 255, 255, 0.085);
       --table-line-width: 1px;
     }
-    html[data-desktop-timeline][data-theme="light"],
-    html[data-desktop-timeline][data-theme="dark"] .message.user .message-body-row {
+    html[data-desktop-timeline][data-theme="light"] {
       --code-bg: rgba(0, 0, 0, 0.05);
       --inline-code-bg: rgba(0, 0, 0, 0.05);
       --inline-code-fg: rgb(__TEXT_INLINE_CODE_DESKTOP_LIGHT_CHANNELS__);
@@ -39,10 +37,6 @@
       --table-line-width: 0.5px;
     }
 
-    html[data-theme="dark"] .message.user .message-body-row {
-      --file-link-fg: var(--fg);
-      --external-link-fg: rgb(__TEXT_EXTERNAL_LINK_LIGHT_CHANNELS__);
-    }
     html[data-theme="light"] .message.user .message-body-row {
       --file-link-fg: var(--fg);
       --external-link-fg: var(--fg);
@@ -56,7 +50,4 @@
       text-decoration: underline;
       text-decoration-thickness: clamp(0.5px, 0.0769em, 1px);
       text-decoration-color: rgba(var(--fg-rgb), 0.65);
-    }
-    html[data-theme="dark"] .message.user .md-body a[href]:not(.inline-file-link):not(.local-file-link) {
-      text-decoration: none;
     }
