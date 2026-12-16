@@ -275,6 +275,7 @@ __INCLUDE:../pointer-capability.js__
     const sideBarOpenStorageKey = () => `agent_window_desktop_side_bar_open:${currentTimelineName}`;
     let activeSideBarView = "repo";
     let repoBrowserPath = "";
+    const repoScrollByPath = new Map();
     let repoLoadSeq = 0;
     let cancelDpRepoLoading = () => {};
     const createRowSelection = ({ container, rowSelector, selectedClass = "is-selected" }) => {
@@ -962,9 +963,11 @@ __INCLUDE:git-panel/events.js__
       const parentPath = pathParts.slice(0, -1).join("/");
       const pathBasename = pathParts[pathParts.length - 1] || "/";
       const isSamePath = path === repoBrowserPath;
-      const previousScrollTop = isSamePath
-        ? repoContent.querySelector(".repo-browser-scroll")?.scrollTop || 0
-        : 0;
+      const currentScrollTop = repoContent.querySelector(".repo-browser-scroll")?.scrollTop || 0;
+      if (!isSamePath) repoScrollByPath.set(repoBrowserPath, currentScrollTop);
+      const nextScrollTop = direction === "back"
+        ? repoScrollByPath.get(path) || 0
+        : isSamePath ? currentScrollTop : 0;
       const rowKey = (el) => el.title || "";
       const firstRects = direction === "none" && !loading
         ? captureListRowRects(repoContent, ".repo-browser-item", rowKey)
@@ -1038,7 +1041,7 @@ __INCLUDE:git-panel/events.js__
       scroll.appendChild(list);
       stack.appendChild(scroll);
       repoContent.appendChild(stack);
-      scroll.scrollTop = previousScrollTop;
+      scroll.scrollTop = nextScrollTop;
       flipListRows(repoContent, ".repo-browser-item", rowKey, firstRects);
       repoSel.prune();
       repoSel.applyClasses();
