@@ -706,7 +706,7 @@ __INCLUDE:git-panel.js__
         await updateGitPanel();
       }
     };
-    const openRepoSheet = async () => {
+    const openRepoSheet = async (path = _repoBrowserPath) => {
       try {
         const res = await fetchWithTimeout("/files-dir?path=", {}, 12000);
         if (!res.ok) throw new Error((await res.json()).error || "Failed to load workspace");
@@ -718,6 +718,7 @@ __INCLUDE:git-panel.js__
       closePaneTraceSheet({ immediate: true });
       closeSheetPreview();
       setSheetKind("repo");
+      _repoBrowserPath = path;
       restoreRepoChromeAfterPreview();
       if (!sheetIsOpen()) workspaceSheet.open();
       if (typeof mobileSheet._syncCategoryUi === "function") {
@@ -726,6 +727,7 @@ __INCLUDE:git-panel.js__
         });
       }
     };
+    const openFolder = openRepoSheet;
     const updateRepoPanel = async () => {
 
       const timelineKey = repoTimeline || currentTimelineName || "";

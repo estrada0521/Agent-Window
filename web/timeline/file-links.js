@@ -23,6 +23,13 @@ __INCLUDE:file-autocomplete.js__
     let _linkifyDebounceTimer = null;
     let _linkifyDebouncedScope = null;
     const LINKIFY_POST_RENDER_DEBOUNCE_MS = 50;
+    const setFileLinkTarget = (anchor, resolvedPath) => {
+      const path = normalizeWorkspaceFilePath(resolvedPath);
+      anchor.dataset.filepath = path;
+      anchor.dataset.ext = extFromPath(path);
+      if (resolvedPath.endsWith("/")) anchor.dataset.directory = "1";
+      if (!anchor.title) anchor.title = resolvedPath;
+    };
     const linkifyInlineCodeFileRefsImmediate = (scope = document) => {
       const snapshot = [];
       scope.querySelectorAll(".md-body code").forEach((codeEl) => {
@@ -41,24 +48,17 @@ __INCLUDE:file-autocomplete.js__
       if (!queries.length) return;
       void resolveInlineCodeFilePaths(queries).then((resolvedMap) => {
         if (runId !== _linkifyInlineCodeRunSeq) return;
-        const normalizedMap = new Map();
-        resolvedMap.forEach((value, key) => {
-          const normalized = normalizeWorkspaceFilePath(value) || value;
-          if (normalized) normalizedMap.set(key, normalized);
-        });
         let i = 0;
         const processEl = (entry) => {
           const codeEl = entry.codeEl;
           const token = entry.token;
           if (!token || !codeEl?.isConnected) return;
-          const path = normalizedMap.get(token) || "";
+          const path = resolvedMap.get(token) || "";
           if (!path) return;
           const anchor = document.createElement("a");
           anchor.className = "inline-file-link";
           anchor.href = fileViewHrefForPath(path);
-          anchor.dataset.filepath = path;
-          anchor.dataset.ext = extFromPath(path);
-          anchor.title = path;
+          setFileLinkTarget(anchor, path);
           const codeClone = codeEl.cloneNode(true);
           anchor.appendChild(codeClone);
           appendInlineFileLinkIcon(anchor, path);
@@ -95,7 +95,7 @@ __INCLUDE:file-autocomplete.js__
         if (anchor.classList.contains("inline-file-link")) return;
         if (anchor.dataset.filepath) return;
         const href = anchor.dataset.localFileHref || "";
-        const path = normalizeWorkspaceFilePath(pathFromLocalHref(href));
+        const path = pathFromLocalHref(href);
         if (!path) return;
         candidates.push({ anchor, path, href });
       });
@@ -112,9 +112,7 @@ __INCLUDE:file-autocomplete.js__
           anchor.classList.replace("local-file-candidate", "local-file-link");
           delete anchor.dataset.localFileHref;
           if (/^file:/i.test(href.trim())) anchor.dataset.fileLinkOpen = "editor";
-          anchor.dataset.filepath = resolvedPath;
-          anchor.dataset.ext = extFromPath(resolvedPath);
-          if (!anchor.title) anchor.title = resolvedPath;
+          setFileLinkTarget(anchor, resolvedPath);
           const labelText = (anchor.textContent || "").trim();
           const baseName = (resolvedPath.split("/").pop() || resolvedPath).trim();
           const pathLikeLabel = !labelText

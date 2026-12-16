@@ -85,7 +85,7 @@
       if (anchor.querySelector(".inline-file-link-icon")) return;
       const normalized = (path || anchor.dataset.filepath || "").trim();
       if (!normalized) return;
-      const icon = fileIconElement(normalized, {}, "inline-file-link-icon");
+      const icon = fileIconElement(normalized, { isDir: anchor.dataset.directory === "1" }, "inline-file-link-icon");
       const codeEl = anchor.querySelector("code");
       if (codeEl) anchor.insertBefore(icon, codeEl);
       else anchor.prepend(icon);

@@ -359,14 +359,11 @@ __INCLUDE:../pointer-capability.js__
     window.addEventListener("pointermove", (event) => {
       messagePointer = { x: event.clientX, y: event.clientY };
     }, { passive: true });
-    const hoveredMessageFilePath = () => {
-      if (!messagePointer) return "";
-      const link = document.elementFromPoint(messagePointer.x, messagePointer.y)?.closest?.("a.inline-file-link, a.local-file-link");
-      return link ? filePathFromLinkAnchor(link) : "";
-    };
+    const hoveredMessageFileLink = () => messagePointer
+      && document.elementFromPoint(messagePointer.x, messagePointer.y)?.closest?.("a.inline-file-link, a.local-file-link");
     const activeSideBarTargets = ({ filesOnly }) => {
-      const messagePath = hoveredMessageFilePath();
-      if (messagePath) return [messagePath];
+      const link = hoveredMessageFileLink();
+      if (link) return filesOnly && link.dataset.directory === "1" ? [] : [filePathFromLinkAnchor(link)];
       if (!sideBarOpen) return [];
       let repoTargets = repoSel.orderedSelected();
       if (filesOnly) {
@@ -551,10 +548,10 @@ __INCLUDE:git-panel/events.js__
       activeSideBarView = view === "git" ? "git" : "repo";
       return activeSideBarView;
     };
-    const loadSideBarView = () => {
+    const loadSideBarView = (repoPath) => {
       if (!sideBarOpen) return Promise.resolve();
       const gitP = gitContent.hidden ? Promise.resolve() : gitPanel.hasShell() ? refreshGitOverview() : loadGitPage({ reset: true });
-      loadRepoDir(repoBrowserPath || "", { animate: false });
+      loadRepoDir(repoPath, { animate: false });
       return Promise.resolve(gitP);
     };
     const fetchWorkspaceState = async () => {
@@ -575,7 +572,7 @@ __INCLUDE:git-panel/events.js__
       if (!data.git) setSideBarView("repo");
       return true;
     };
-    const openSideBar = async ({ view = null, resizeWindow = null } = {}) => {
+    const openSideBar = async ({ view = null, repoPath = repoBrowserPath, resizeWindow = null } = {}) => {
       try {
         if (!await updateSideBarWorkspace()) return;
       } catch (error) {
@@ -600,7 +597,7 @@ __INCLUDE:git-panel/events.js__
         syncSideBarWindow();
         reportSideBarFitHeight();
         syncSplitGitHeightForMode();
-        const loadP = loadSideBarView();
+        const loadP = loadSideBarView(repoPath);
         syncPanelState();
         return loadP;
       };
@@ -631,6 +628,18 @@ __INCLUDE:git-panel/events.js__
     const toggleSideBar = () => {
       if (sideBarOpen) closeSideBar();
       else openSideBar();
+    };
+    const openFolder = async (path) => {
+      if (path.startsWith("/")) {
+        await revealFileInFinder(path).catch((err) => setError("Open failed", err));
+        return;
+      }
+      if (!sideBarOpen) {
+        await openSideBar({ view: "repo", repoPath: path });
+        return;
+      }
+      setSideBarView("repo");
+      await loadRepoDir(path);
     };
     window.toggleSideBarOutward = (resizeWindow) => sideBarOpen
       ? resizeWindow(-currentSideBarWidthPx(), closeSideBar, () => openSideBar())

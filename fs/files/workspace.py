@@ -198,7 +198,7 @@ class WorkspaceFiles:
     @staticmethod
     def _reveal_in_finder(full: str) -> None:
         subprocess.Popen(
-            ["open", full] if os.path.isdir(full) else ["open", "-R", full],
+            ["open", full] if os.path.isdir(full) and not os.path.splitext(full)[1] else ["open", "-R", full],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             start_new_session=True,
@@ -337,15 +337,26 @@ class WorkspaceFiles:
         self._require_workspace()
         return self._search_paths()
 
+    def _resolve_folder_reference(self, raw_query: str) -> str:
+        full = self.resolve_path(raw_query)
+        rel = os.path.relpath(full, os.path.realpath(self.workspace))
+        if full == "/" or rel == "." or not os.path.isdir(full):
+            return ""
+        if rel == ".." or rel.startswith("../"):
+            return f"{full}/"
+        return "" if self.file_index_path_is_ignored(rel) else f"{rel}/"
+
     def _resolve_file_reference(self, raw_query: str, list_paths) -> str:
         if raw_query.startswith("~") or os.path.isabs(raw_query):
             full = self.resolve_path(raw_query)
-            return full if os.path.isfile(full) else ""
+            return full if os.path.isfile(full) else self._resolve_folder_reference(raw_query)
         rel = os.path.normpath(raw_query)
         if rel == ".." or rel.startswith("../"):
             return ""
         if os.path.isfile(os.path.join(self.workspace, rel)):
             return rel
+        if "/" in raw_query and (folder := self._resolve_folder_reference(raw_query)):
+            return folder
         tail = "/" + rel.lower()
         matches = sorted({
             path

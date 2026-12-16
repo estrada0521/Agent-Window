@@ -317,6 +317,10 @@
         if (path) {
           e.preventDefault();
           e.stopPropagation();
+          if (anyLink.dataset.directory === "1") {
+            void openFolder(path);
+            return;
+          }
           if (document.documentElement.dataset.mobile !== "1" && e.altKey) {
             void quickLookPaths([path]);
             return;
@@ -404,7 +408,7 @@
             e.stopPropagation();
             void resolveInlineCodeFilePaths([token]).then((resolved) => {
               const path = resolved.get(token) || "";
-              if (path) void openFileContextMenu(path, e);
+              if (path) void openFileContextMenu(path, e, { directory: path.endsWith("/") });
             });
             return;
           }
@@ -437,7 +441,7 @@
           return;
         }
         const path = filePathFromLinkAnchor(anyLink);
-        if (path) void openFileContextMenu(path, e);
+        if (path) void openFileContextMenu(path, e, { directory: anyLink.dataset.directory === "1" });
       }, true);
       messagesEl.addEventListener("auxclick", (e) => {
         if (e.button !== 1) return;

@@ -22,7 +22,10 @@
       const { resolved } = await response.json();
       const out = new Map();
       for (const query of unique) {
-        if (resolved[query]) out.set(query, resolved[query]);
+        const path = resolved[query];
+        if (!path) continue;
+        if (document.documentElement.dataset.mobile === "1" && path.startsWith("/") && path.endsWith("/")) continue;
+        out.set(query, path);
       }
       return out;
     };
