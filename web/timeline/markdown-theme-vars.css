@@ -46,8 +46,3 @@
       --line: rgba(var(--fg-rgb), 0.15);
       --scrollbar-thumb: rgba(var(--fg-rgb), 0.35);
     }
-    html[data-theme="light"] .message.user .md-body a[href]:not(.inline-file-link):not(.local-file-link) {
-      text-decoration: underline;
-      text-decoration-thickness: clamp(0.5px, 0.0769em, 1px);
-      text-decoration-color: rgba(var(--fg-rgb), 0.65);
-    }
