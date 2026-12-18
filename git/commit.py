@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import subprocess
 from pathlib import Path
 from typing import Callable
@@ -11,8 +10,7 @@ class CommitAnnouncer:
         self.workspace = workspace
         self._announce = announce
         self._path: Path | None = None
-        self._identity: tuple[int, int] | None = None
-        self._position: int | None = None
+        self._last_entry: bytes | None = None
 
     def _git(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
@@ -20,7 +18,7 @@ class CommitAnnouncer:
             capture_output=True, text=True, timeout=2, check=False,
         )
 
-    def _open_reflog(self):
+    def _read_reflog(self) -> bytes | None:
         if self._path is None:
             result = self._git("rev-parse", "--path-format=absolute", "--git-path", "logs/HEAD")
             if result.returncode != 0:
@@ -29,9 +27,9 @@ class CommitAnnouncer:
                 raise RuntimeError(result.stderr.strip())
             self._path = Path(result.stdout.strip())
         try:
-            return self._path.open("rb")
+            return self._path.read_bytes()
         except FileNotFoundError:
-            if self._identity is not None:
+            if self._last_entry:
                 raise RuntimeError("HEAD reflog disappeared; reload Hub to resume commit tracking")
             result = self._git("rev-parse", "--verify", "--quiet", "HEAD")
             if result.returncode == 1:
@@ -41,33 +39,26 @@ class CommitAnnouncer:
             raise RuntimeError("HEAD reflog unavailable")
 
     def adopt_baseline(self) -> None:
-        source = self._open_reflog()
-        if source is None:
-            self._position = 0
-            return
-        with source:
-            stat = os.fstat(source.fileno())
-            self._identity = (stat.st_dev, stat.st_ino)
-            self._position = source.seek(0, os.SEEK_END)
+        self._last_entry = _last_entry(self._read_reflog() or b"")
 
     def observe(self) -> None:
-        if self._position is None:
+        if self._last_entry is None:
             raise RuntimeError("Commit tracking not initialized; reload Hub to resume")
-        source = self._open_reflog()
-        if source is None:
+        data = self._read_reflog()
+        if data is None:
             return
-        with source:
-            stat = os.fstat(source.fileno())
-            identity = (stat.st_dev, stat.st_ino)
-            if (self._identity is not None and self._identity != identity) or stat.st_size < self._position:
-                self._position = None
-                raise RuntimeError("HEAD reflog replaced or truncated; reload Hub to resume commit tracking")
-            self._identity = identity
-            source.seek(self._position)
-            while line := source.readline():
-                if not line.endswith(b"\n"):
-                    raise RuntimeError("Incomplete HEAD reflog entry")
-                record, _separator, message = line[:-1].partition(b"\t")
-                commit_hash = record.split(b" ", 2)[1].decode("ascii")
-                self._announce({"hash": commit_hash, "short": commit_hash[:7], "message": message.decode("utf-8")})
-                self._position = source.tell()
+        start = data.rfind(self._last_entry) + len(self._last_entry) if self._last_entry else 0
+        if start < len(self._last_entry):
+            self._last_entry = _last_entry(data)
+            raise RuntimeError("HEAD reflog lost the last announced entry; announcing from its end")
+        *lines, _incomplete = data[start:].split(b"\n")
+        for line in lines:
+            record, _separator, message = line.partition(b"\t")
+            commit_hash = record.split(b" ", 2)[1].decode("ascii")
+            self._announce({"hash": commit_hash, "short": commit_hash[:7], "message": message.decode("utf-8")})
+            self._last_entry = line + b"\n"
+
+
+def _last_entry(data: bytes) -> bytes:
+    complete = data[:data.rfind(b"\n") + 1]
+    return complete[complete.rfind(b"\n", 0, -1) + 1:]

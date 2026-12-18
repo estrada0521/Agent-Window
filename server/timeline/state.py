@@ -175,7 +175,7 @@ class TimelineState:
                     self.commits[root][1].adopt_baseline()
                 except Exception as exc:
                     self.report_failure(f"Commit tracking failed: {exc}")
-            if self.workspace not in roots and self.commits[self.workspace][1]._identity is not None:
+            if self.workspace not in roots and self.commits[self.workspace][1]._last_entry:
                 self._add_commit_watcher(self.workspace, "")
                 self.commits[self.workspace][1].adopt_baseline()
             for root in list(self.commits):
