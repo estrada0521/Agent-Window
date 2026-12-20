@@ -218,20 +218,11 @@ __INCLUDE:markdown-tables.js__
       mdBody.style.setProperty("--stream-reveal-anim", STREAM_REVEAL_ANIM_MS + "ms");
       row._streamRevealTotalMs = totalDuration + STREAM_REVEAL_ANIM_MS + 80;
     };
-    const metaAgentLabel = (name, textClass, iconSide = "right", { iconOnly = false } = {}) => {
+    const metaAgentLabel = (name, textClass) => {
       const raw = name?.trim() ? name : "unknown";
-      const base = agentBaseName(raw);
-      const hasIcon = AGENT_ICON_NAMES.has(base);
-      const icon = hasIcon
-        ? `<span class="agent-icon-slot agent-icon-slot--meta"><span class="meta-agent-icon" aria-hidden="true" style="--agent-icon-mask:url('${escapeHtml(agentIconSrc(raw))}')"></span>${agentIconInstanceSubHtml(raw)}</span>`
-        : iconOnly
-          ? `<span class="agent-icon-slot agent-icon-slot--meta meta-agent-fallback" aria-hidden="true">—</span>`
-          : "";
-      const sideClass = iconSide === "right" ? " icon-right" : "";
-      const titleAttr = ` title="${escapeHtml(raw).replaceAll('"', "&quot;")}"`;
-      const labelAttr = iconOnly ? ` aria-label="${escapeHtml(raw).replaceAll('"', "&quot;")}"` : "";
-      if (iconOnly) {
-        return `<span class="meta-agent meta-agent--icon-only${sideClass}"${titleAttr}${labelAttr}>${icon}</span>`;
+      if (!AGENT_ICON_NAMES.has(agentBaseName(raw))) {
+        return `<span class="meta-agent icon-right"><span class="${textClass}">${escapeHtml(raw)}</span></span>`;
       }
-      return `<span class="meta-agent${sideClass}">${icon}<span class="${textClass}">${escapeHtml(raw)}</span></span>`;
+      const label = escapeHtml(raw).replaceAll('"', "&quot;");
+      return `<span class="meta-agent meta-agent--icon-only icon-right" title="${label}" aria-label="${label}"><span class="agent-icon-slot agent-icon-slot--meta"><span class="meta-agent-icon" aria-hidden="true" style="--agent-icon-mask:url('${escapeHtml(agentIconSrc(raw))}')"></span>${agentIconInstanceSubHtml(raw)}</span></span>`;
     };

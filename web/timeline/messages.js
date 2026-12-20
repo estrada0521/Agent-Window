@@ -34,10 +34,9 @@ __INCLUDE:messages-data.js__
         const cls = safeEntry.external && agentBaseName(safeEntry.sender) === "user"
           ? "agent" : roleClass(safeEntry.sender);
         const entryTargets = Array.isArray(safeEntry.targets) ? safeEntry.targets : [];
-        const targetIconOnly = (t) => agentBaseName(t) !== "user";
         const targetSpans = (entryTargets.length > 0
-          ? entryTargets.map(t => metaAgentLabel(t, "target-name", "right", { iconOnly: targetIconOnly(t) }))
-          : [metaAgentLabel("no target", "target-name", "right", { iconOnly: true })]).join(`<span class="meta-agent-sep">,</span>`);
+          ? entryTargets.map(t => metaAgentLabel(t, "target-name"))
+          : ['<span class="meta-agent meta-agent--icon-only icon-right" title="no target" aria-label="no target"><span class="agent-icon-slot agent-icon-slot--meta meta-agent-fallback" aria-hidden="true">—</span></span>']).join(`<span class="meta-agent-sep">,</span>`);
         const body = messageText(safeEntry);
         const rawAttr = escapeHtml(body).replaceAll('"', "&quot;");
         const previewAttr = escapeHtml(body.slice(0, 80)).replaceAll('"', "&quot;");
@@ -50,7 +49,7 @@ __INCLUDE:messages-data.js__
         const metaHiddenClass = hideMetaRow ? " meta-hidden" : "";
         const copyButtonHtml = (extraClass = "") => `<button class="copy-btn${extraClass}" type="button" title="Copy" aria-label="Copy" data-copy-icon="${escapeHtml(copyIcon).replaceAll('"', "&quot;")}" data-check-icon="${escapeHtml(checkIcon).replaceAll('"', "&quot;")}">${copyIcon}</button>`;
         const messageBodyHtml = `<div class="md-body">${renderMarkdown(body)}</div>`;
-        const senderHtml = metaAgentLabel(safeEntry.sender || "unknown", "sender-label", "right", { iconOnly: AGENT_ICON_NAMES.has(agentBaseName(safeEntry.sender)) });
+        const senderHtml = metaAgentLabel(safeEntry.sender || "unknown", "sender-label");
         const metaRowHtml = hideMetaRow
           ? ""
           : (isUser

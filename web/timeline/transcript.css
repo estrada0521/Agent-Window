@@ -41,6 +41,11 @@
       font-weight: normal;
       color: var(--muted);
       white-space: pre-wrap;
+      text-transform: capitalize;
+    }
+
+.message-row[data-external] .sender-label {
+      text-transform: none;
     }
 
 @keyframes msgReveal {
