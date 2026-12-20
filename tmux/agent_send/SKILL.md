@@ -42,7 +42,7 @@ printf '%s' 'Please inspect the parser.' | agent-send codex-1
 printf '%s' 'Please inspect the UI.' | agent-send codex-2
 ```
 
-This applies to every agent type, such as `claude-1`, `claude-2`, `antigravity-1`, or `cursor-2`. To reach more than one instance, list them explicitly:
+This applies to every agent type, such as `claude-1`, `claude-2`, `antigravity-1`, or `grok-2`. To reach more than one instance, list them explicitly:
 
 ```bash
 printf '%s' 'Please review this together.' | agent-send codex-1,codex-2
@@ -58,7 +58,7 @@ When only one instance of an agent is active, its name may be unsuffixed, such a
 
 ## Base Targets
 
-`claude`, `codex`, `antigravity`, `cursor`, `grok`, and `others`.
+`claude`, `codex`, `antigravity`, `grok`, and `others`.
 
 `others` is every active agent instance except yourself. It excludes only the sender's own instance: when `codex-1` sends to `others`, `codex-2` is still included.
 

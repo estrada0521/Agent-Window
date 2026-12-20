@@ -46,13 +46,6 @@ _register(
         launch_args="",
     ),
     AgentDef(
-        name="cursor",
-        display_name="Cursor",
-        executable="cursor-agent",
-        launch_extra=f"env {_AGENT_TMUX_COLOR_SUFFIX}",
-        launch_args="",
-    ),
-    AgentDef(
         name="grok",
         display_name="Grok",
         executable="grok",

@@ -15,7 +15,7 @@ https://okadaharuto.com/agent-window/
 
 <div align="center">
 
-Supported CLI: Claude・Codex・Antigravity・Cursor・Grok
+Supported CLI: Claude・Codex・Antigravity・Grok
 
 </div>
 

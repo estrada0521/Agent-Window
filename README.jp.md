@@ -15,7 +15,7 @@ https://okadaharuto.com/agent-window/
 
 <div align="center">
 
-対応CLI: Claude・Codex・Antigravity・Cursor・Grok
+対応CLI: Claude・Codex・Antigravity・Grok
 
 </div>
 

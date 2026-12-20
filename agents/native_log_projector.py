@@ -13,8 +13,6 @@ from agents.claude.read_updates import project_claude_native_log
 from agents.claude.resolve_path import resolve_claude_session_jsonl_path
 from agents.codex.read_updates import project_codex_native_log
 from agents.codex.resolve_path import resolve_codex_rollout_jsonl_path
-from agents.cursor.read_updates import project_cursor_native_log
-from agents.cursor.resolve_path import resolve_cursor_session_jsonl_path
 from agents.grok.read_updates import project_grok_native_log
 from agents.grok.resolve_path import resolve_grok_updates_path
 from agents.native_log_watcher import NativeLogWatcher
@@ -29,7 +27,6 @@ MAX_RUNNING_DISPLAY_QUEUE = 20
 _RESOLVE_BY_BASE = {
     "claude": resolve_claude_session_jsonl_path,
     "codex": lambda _pane_id, pane_pid: resolve_codex_rollout_jsonl_path(pane_pid),
-    "cursor": lambda _pane_id, pane_pid: resolve_cursor_session_jsonl_path(pane_pid),
     "antigravity": lambda _pane_id, pane_pid: resolve_antigravity_native_log(pane_pid),
     "grok": lambda _pane_id, pane_pid: resolve_grok_updates_path(pane_pid),
 }
@@ -37,7 +34,6 @@ _RESOLVE_BY_BASE = {
 _PROJECT_BY_BASE = {
     "claude": project_claude_native_log,
     "codex": project_codex_native_log,
-    "cursor": project_cursor_native_log,
     "antigravity": project_antigravity_native_log,
     "grok": project_grok_native_log,
 }

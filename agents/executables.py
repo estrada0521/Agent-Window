@@ -46,9 +46,6 @@ def agent_launch_cmd(agent_name: str, *, native_log_path: str = "", resume: bool
                     raise ValueError(f"Invalid Antigravity native log path: {path}")
                 session_id = path.parents[2].name
                 resume_flag = "--conversation"
-            elif base == "cursor":
-                session_id = path.stem
-                resume_flag = "--resume"
             elif base == "grok":
                 session_id = path.parent.name
                 resume_flag = "--resume"
