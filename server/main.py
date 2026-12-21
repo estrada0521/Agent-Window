@@ -401,7 +401,7 @@ class Handler(BaseHTTPRequestHandler):
             while True:
                 seq = server_state.wait_for_timeline_messages_changed(after_seq, timeout=15.0)
                 if seq is None:
-                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.write(b"event: keepalive\ndata: \n\n")
                 else:
                     after_seq = seq
                     self.wfile.write(f"event: messages\ndata: {seq}\n\n".encode("utf-8"))

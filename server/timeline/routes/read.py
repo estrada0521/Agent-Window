@@ -286,7 +286,7 @@ def _get_events(handler, _parsed, ctx) -> None:
                 f"event: git\ndata: {json.dumps(kind.removeprefix('git:'))}\n\n" if kind.startswith("git:")
                 else f"event: {kind}\ndata: {json.dumps(data)}\n\n"
                 for kind, data in events
-            ) or ": keepalive\n\n"
+            ) or "event: keepalive\ndata: \n\n"
             handler.wfile.write(body.encode("utf-8"))
             handler.wfile.flush()
     except (BrokenPipeError, ConnectionResetError):
