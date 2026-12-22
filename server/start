@@ -3,7 +3,7 @@ set -euo pipefail
 
 _HERE="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]:-$0}")"
 REPO_ROOT="$(cd "$(dirname "$_HERE")/.." && pwd)"
-SERVER_PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+cd "$REPO_ROOT"
 SERVER_PORT="$(cat "$REPO_ROOT/server/port")"
 READY_TIMEOUT_SEC=6
 
@@ -29,7 +29,7 @@ for _cmd in python3 tmux lsof; do
 done
 
 server_is_up() {
-  PYTHONPATH="$SERVER_PYTHONPATH" python3 - "$SERVER_PORT" "${1:-0}" <<'PYEOF'
+  python3 - "$SERVER_PORT" "${1:-0}" <<'PYEOF'
 import http.client
 import json
 import sys
@@ -59,7 +59,7 @@ if ! server_is_up; then
     echo "Hub port $SERVER_PORT is occupied by a listener that does not serve the expected Hub." >&2
     exit 1
   fi
-  PYTHONPATH="$SERVER_PYTHONPATH" nohup python3 -m server.main "$REPO_ROOT" "$_HERE" >/dev/null 2>&1 </dev/null &
+  nohup python3 -m server.main "$REPO_ROOT" "$_HERE" >/dev/null 2>&1 </dev/null &
   SERVER_PID=$!
   disown "$SERVER_PID" || true
   if ! server_is_up "$READY_TIMEOUT_SEC"; then

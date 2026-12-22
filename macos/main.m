@@ -854,7 +854,6 @@ static BOOL HubReady(NSInteger port) {
         hub.currentDirectoryURL = [NSURL fileURLWithPath:root];
         NSMutableDictionary *env = [NSProcessInfo.processInfo.environment mutableCopy];
         env[@"PATH"] = path;
-        env[@"PYTHONPATH"] = root;
         hub.environment = env;
         hub.standardOutput = NSFileHandle.fileHandleWithNullDevice;
         NSPipe *stderrPipe = [NSPipe pipe];
