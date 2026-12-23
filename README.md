@@ -223,7 +223,7 @@ Keep a compact view of the current changes at the top of the timeline without op
 <details>
 <summary>Timeline Search</summary>
 
-Search the entire timeline with `⌘F`. Hold `⇧` to move through matches ten at a time.
+Search the entire timeline with `⌘F`. Separate words with spaces to find messages containing all of them. Hold `⇧` to move through matches ten at a time.
 
 </details>
 

@@ -59,7 +59,7 @@
         nodes.push({ node, start: text.length });
         text += node.textContent;
       }
-      const pattern = new RegExp(searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      const pattern = new RegExp(searchQuery.split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
       const ranges = [];
       for (const match of text.matchAll(pattern)) {
         const end = match.index + match[0].length;

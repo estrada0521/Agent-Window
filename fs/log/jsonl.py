@@ -145,6 +145,10 @@ def message_window(path: Path, *, cursor: int, limit: int, before: bool = False)
 
 
 def search_messages(path: Path, query: str) -> list[int]:
-    pattern = re.compile(re.escape(query), re.IGNORECASE)
-    return [offset for offset, raw in iter_log_lines_reversed(path, with_offsets=True)
-            if pattern.search(json.loads(raw)["message"])]
+    words = [re.compile(re.escape(word), re.IGNORECASE) for word in query.split()]
+    matches = []
+    for offset, raw in iter_log_lines_reversed(path, with_offsets=True):
+        message = json.loads(raw)["message"]
+        if all(word.search(message) for word in words):
+            matches.append(offset)
+    return matches

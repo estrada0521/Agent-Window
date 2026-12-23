@@ -223,7 +223,7 @@ Follow Changesを有効にすると、Sidebarの表示が最後に更新され�
 <details>
 <summary>Timeline Search</summary>
 
-`⌘F`でTimelineを全文検索します。`⇧`併用で、10件単位で移動できます。
+`⌘F`でTimelineを全文検索します。空白で区切ると、すべての語を含むメッセージを探します。`⇧`併用で、10件単位で移動できます。
 
 </details>
 
