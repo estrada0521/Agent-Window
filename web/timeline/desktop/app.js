@@ -361,7 +361,9 @@ __INCLUDE:../pointer-capability.js__
     }, { passive: true });
     const hoveredMessageFileLink = () => messagePointer
       && document.elementFromPoint(messagePointer.x, messagePointer.y)?.closest?.("a.inline-file-link, a.local-file-link");
-    const activeSideBarTargets = ({ filesOnly }) => {
+    const activeFileTargets = ({ filesOnly }) => {
+      const match = fileDrop.querySelector(":scope.visible .file-item.active") || fileDrop.querySelector(":scope.visible .file-item:hover");
+      if (match) return [match.dataset.path];
       const link = hoveredMessageFileLink();
       if (link) return filesOnly && link.dataset.directory === "1" ? [] : [filePathFromLinkAnchor(link)];
       if (!sideBarOpen) return [];
@@ -908,6 +910,16 @@ __INCLUDE:git-panel/events.js__
       });
       return true;
     }
+    fileDrop.addEventListener("click", (event) => {
+      const match = event.altKey && event.target.closest(".file-item");
+      if (!match) return;
+      event.stopPropagation();
+      void quickLookPaths([match.dataset.path]);
+    }, true);
+    fileDrop.addEventListener("contextmenu", (event) => {
+      const match = event.target.closest(".file-item");
+      if (match) void openFileContextMenu(match.dataset.path, event, { openFile: true });
+    });
     const chevronIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
     const BACK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>';
     const rootIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 6 6 12 12 18"/><polyline points="19 6 13 12 19 18"/></svg>';
@@ -1280,7 +1292,7 @@ __INCLUDE:git-panel/events.js__
           }
           if (event.code === "KeyR") {
             event.preventDefault();
-            const revealTarget = activeSideBarTargets({ filesOnly: true }).slice(-1)[0] || "";
+            const revealTarget = activeFileTargets({ filesOnly: true }).slice(-1)[0] || "";
             if (revealTarget) {
               void revealFileInFinder(revealTarget).catch((err) => {
                 setError("Reveal failed", err);
@@ -1388,7 +1400,7 @@ __INCLUDE:git-panel/events.js__
           return;
         }
         if (event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey && event.code === "KeyO") {
-          const targets = activeSideBarTargets({ filesOnly: true });
+          const targets = activeFileTargets({ filesOnly: true });
           if (targets.length) {
             event.preventDefault();
             for (const p of targets) void openFile(p);
@@ -1396,7 +1408,7 @@ __INCLUDE:git-panel/events.js__
           return;
         }
         if (event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey && event.code === "KeyY") {
-          const targets = activeSideBarTargets({ filesOnly: true });
+          const targets = activeFileTargets({ filesOnly: true });
           if (targets.length) {
             event.preventDefault();
             void quickLookPaths(targets);
@@ -1404,7 +1416,7 @@ __INCLUDE:git-panel/events.js__
           return;
         }
         if (event.metaKey && event.altKey && !event.ctrlKey && event.code === "KeyC") {
-          const targets = activeSideBarTargets({ filesOnly: false });
+          const targets = activeFileTargets({ filesOnly: false });
           if (targets.length) {
             event.preventDefault();
             void copyFilePath(targets, !event.shiftKey).catch((err) => {
@@ -1418,7 +1430,7 @@ __INCLUDE:git-panel/events.js__
           if (target instanceof Element && (target.closest("input, textarea") || target.isContentEditable)) return;
           if (window.getSelection()?.toString()) return;
           if (document.documentElement.dataset.nativeApp !== "1") return;
-          const targets = activeSideBarTargets({ filesOnly: false });
+          const targets = activeFileTargets({ filesOnly: false });
           if (targets.length) {
             event.preventDefault();
             void copyFiles(targets).catch((err) => {

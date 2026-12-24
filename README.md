@@ -129,7 +129,7 @@ Attach files with `+`, drag and drop, or paste. Files are saved in `<workspace>/
 <details>
 <summary>File Search</summary>
 
-Type `@` in the prompt box to search files in the workspace. Search is limited to files under Git management. Adding a child repository to the monitored repositories also includes its files.
+Type `@` in the prompt box to search files in the workspace. Search is limited to files under Git management. Adding a child repository to the monitored repositories also includes its files. The sidebar's file shortcuts, such as `⌘O` to open and `⌘Y` for Quick Look, also work on the results.
 
 </details>
 
