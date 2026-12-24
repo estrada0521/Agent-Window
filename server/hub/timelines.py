@@ -36,7 +36,7 @@ def revive_timeline(hub, timeline_name: str) -> tuple[bool, str]:
     with hub._get_timeline_lock(workspace):
         hub.close_timeline(workspace)
         try:
-            create_session(
+            native_logs = create_session(
                 timeline_name=timeline_name,
                 workspace=workspace,
                 agents=meta["agents"],
@@ -44,6 +44,7 @@ def revive_timeline(hub, timeline_name: str) -> tuple[bool, str]:
             )
         except SessionControlError as exc:
             return False, str(exc)
+        hub.timeline(workspace).native_log.follow(native_logs)
     return True, ""
 
 

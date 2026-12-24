@@ -130,6 +130,13 @@ class NativeLogProjector:
             self._bindings = next_by_agent
         self._wake_watcher()
 
+    def follow(self, paths: dict[str, str]) -> None:
+        for agent, path in paths.items():
+            self.project(agent, path, start_at_end=True)
+        with self._bindings_lock:
+            self._bindings.update(paths)
+        self._wake_watcher()
+
     def remove_binding(self, agent: str) -> None:
         with self._bindings_lock:
             self._bindings.pop(agent, None)

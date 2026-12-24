@@ -172,7 +172,7 @@ def create_session(
     workspace: str,
     agents: list[str],
     revive: bool = False,
-) -> None:
+) -> dict[str, str]:
     workspace_path = Path(workspace).expanduser().resolve()
     if not workspace_path.is_dir():
         raise SessionControlError(f"Invalid workspace: {workspace_path}")
@@ -236,6 +236,7 @@ def create_session(
 
     if revive:
         _append_log(timeline_name, f"Session revived: {workspace_path}")
+    return native_logs
 
 
 def kill_session(
