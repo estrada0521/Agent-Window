@@ -482,8 +482,7 @@ def _run_nativelog_command(ctx, *, target: str) -> tuple[int, dict]:
         msg = "target is required"
         return 400, {"ok": False, "error": msg}
     agent = raw_targets[0]
-    watched = state.native_log.watched_paths()
-    path = (watched.get(agent) or "").strip()
+    path = state.native_log.bindings().get(agent, "")
     if not path:
         msg = f"native log path not found for {agent}"
         return 404, {"ok": False, "error": msg}

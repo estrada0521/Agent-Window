@@ -12,9 +12,8 @@ class NativeLogWatcher:
         self._stopped = False
         self._lock = threading.Lock()
         self._kq = select.kqueue()
-        self._fd_by_agent: dict[str, int] = {}
-        self._path_by_agent: dict[str, str] = {}
-        self._agent_by_fd: dict[int, str] = {}
+        self._fds: dict[tuple[str, str], int] = {}
+        self._watches: dict[int, tuple[str, str]] = {}
         self._wake_r, self._wake_w = os.pipe()
         os.set_blocking(self._wake_r, False)
         os.set_blocking(self._wake_w, False)
@@ -54,36 +53,39 @@ class NativeLogWatcher:
                 return
 
     def _sync_bindings(self) -> None:
-        bindings = self._projector.bindings()
+        wanted = self._projector.watches()
         failed_opens: list[tuple[str, OSError]] = []
         with self._lock:
-            previous_paths = dict(self._path_by_agent)
-            for agent in list(self._fd_by_agent):
-                if agent not in bindings:
-                    self._close_locked(agent)
-            for agent, path in bindings.items():
-                if self._path_by_agent.get(agent) != path:
-                    if agent in self._fd_by_agent:
-                        self._close_locked(agent)
-                    try:
-                        self._open_locked(agent, path)
-                    except OSError as exc:
-                        failed_opens.append((agent, exc))
-            paths_changed = self._path_by_agent != previous_paths
-        if paths_changed:
+            before = set(self._fds)
+            for watch in before - wanted:
+                self._close_locked(watch)
+            for watch in wanted - before:
+                try:
+                    self._open_locked(watch)
+                except OSError as exc:
+                    failed_opens.append((watch[0], exc))
+            opened = set(self._fds) - before
+            changed = set(self._fds) != before
+        if changed:
             self._publish_state()
+        for watch in opened:
+            self._changed(watch)
         for agent, exc in failed_opens:
             self._projector.failed(agent, f"watch failed: {exc}")
 
-    def _close_locked(self, agent: str) -> None:
-        fd = self._fd_by_agent.pop(agent, None)
-        self._path_by_agent.pop(agent, None)
-        if fd is not None:
-            self._agent_by_fd.pop(fd, None)
-            os.close(fd)
+    def _changed(self, watch: tuple[str, str]) -> None:
+        try:
+            self._projector.changed(*watch)
+        except Exception as exc:
+            self._projector.failed(watch[0], f"projection failed: {exc}")
 
-    def _open_locked(self, agent: str, path: str) -> None:
-        fd = os.open(path, os.O_RDONLY)
+    def _close_locked(self, watch: tuple[str, str]) -> None:
+        fd = self._fds.pop(watch)
+        del self._watches[fd]
+        os.close(fd)
+
+    def _open_locked(self, watch: tuple[str, str]) -> None:
+        fd = os.open(watch[1], os.O_RDONLY)
         ev = select.kevent(
             fd,
             filter=select.KQ_FILTER_VNODE,
@@ -95,13 +97,8 @@ class NativeLogWatcher:
         except Exception:
             os.close(fd)
             raise
-        self._fd_by_agent[agent] = fd
-        self._path_by_agent[agent] = path
-        self._agent_by_fd[fd] = agent
-
-    def watched_paths(self) -> dict[str, str]:
-        with self._lock:
-            return dict(self._path_by_agent)
+        self._fds[watch] = fd
+        self._watches[fd] = watch
 
     def run(self) -> None:
         try:
@@ -110,8 +107,8 @@ class NativeLogWatcher:
             self._projector.report_failure(f"Native log watcher stopped: {exc}")
         finally:
             with self._lock:
-                for agent in list(self._fd_by_agent):
-                    self._close_locked(agent)
+                for watch in list(self._fds):
+                    self._close_locked(watch)
                 self._kq.close()
                 os.close(self._wake_r)
                 os.close(self._wake_w)
@@ -133,30 +130,21 @@ class NativeLogWatcher:
                 pending.append(event)
             if woke:
                 self._sync_bindings()
-            rebind_agents: list[str] = []
+            removed: list[tuple[str, str]] = []
             for event in pending:
-                if event.fflags & (select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME):
-                    with self._lock:
-                        agent = self._agent_by_fd.get(event.ident)
-                        if agent:
-                            self._close_locked(agent)
-                    if agent:
-                        rebind_agents.append(agent)
-                    continue
-                if event.fflags & (select.KQ_NOTE_WRITE | select.KQ_NOTE_EXTEND):
-                    with self._lock:
-                        agent = self._agent_by_fd.get(event.ident)
-                        path = self._path_by_agent.get(agent) if agent else None
-                    if agent and path:
-                        try:
-                            self._projector.project(agent, path)
-                        except Exception as exc:
-                            self._projector.failed(agent, f"projection failed: {exc}")
-            if rebind_agents:
-                for agent in dict.fromkeys(rebind_agents):
-                    try:
-                        self._projector.rebind(agent)
-                    except Exception as exc:
-                        self._projector.failed(agent, f"rebind failed: {exc}")
+                with self._lock:
+                    watch = self._watches.get(event.ident)
+                    if not watch:
+                        continue
+                    if event.fflags & (select.KQ_NOTE_DELETE | select.KQ_NOTE_RENAME):
+                        self._close_locked(watch)
+                        removed.append(watch)
+                        continue
+                self._changed(watch)
+            for watch in removed:
+                try:
+                    self._projector.removed(*watch)
+                except Exception as exc:
+                    self._projector.failed(watch[0], f"rebind failed: {exc}")
+            if removed:
                 self._sync_bindings()
-

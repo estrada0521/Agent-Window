@@ -25,8 +25,8 @@ def config_dirs(pids: set[str]) -> dict[str, Path]:
     return dirs
 
 
-def resolve_claude_session_jsonl_path(pane_id: str, pane_pid: str) -> str:
-    matches: list[tuple[dict, Path]] = []
+def _session_record(pane_id: str, pane_pid: str) -> tuple[Path, dict] | None:
+    matches: list[tuple[Path, dict]] = []
     for pid, config_dir in config_dirs(process_tree(pane_pid)).items():
         record_path = config_dir / "sessions" / f"{pid}.json"
         if not record_path.is_file():
@@ -42,18 +42,27 @@ def resolve_claude_session_jsonl_path(pane_id: str, pane_pid: str) -> str:
         tmux = str(record.get("tmux") or "").strip()
         if tmux and not tmux.endswith(f".{pane_id}"):
             continue
-        matches.append((record, config_dir))
+        matches.append((record_path, record))
 
-    if not matches:
-        return ""
-    if len(matches) != 1:
+    if len(matches) > 1:
         raise RuntimeError(f"multiple Claude sessions match pane {pane_id}")
+    return matches[0] if matches else None
 
-    record, config_dir = matches[0]
+
+def resolve_claude_status_path(pane_id: str, pane_pid: str) -> str:
+    match = _session_record(pane_id, pane_pid)
+    return str(match[0]) if match else ""
+
+
+def resolve_claude_session_jsonl_path(pane_id: str, pane_pid: str) -> str:
+    match = _session_record(pane_id, pane_pid)
+    if not match:
+        return ""
+    record_path, record = match
     session_id = str(record.get("sessionId") or "").strip()
     if not session_id:
         raise RuntimeError(f"Claude session record has no sessionId for pane {pane_id}")
-    candidates = list((config_dir / "projects").glob(f"*/{session_id}.jsonl"))
+    candidates = list((record_path.parents[1] / "projects").glob(f"*/{session_id}.jsonl"))
     if len(candidates) > 1:
         raise RuntimeError(f"multiple Claude logs match session {session_id}")
     return str(candidates[0]) if candidates else ""
