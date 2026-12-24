@@ -59,7 +59,8 @@ clang -fobjc-arc -O2 -Wall -Werror -mmacosx-version-min=26.0 \
   "$APP_DIR/main.m" -o "$app_path/Contents/MacOS/agent-window"
 cp "$APP_DIR/Info.plist" "$app_path/Contents/Info.plist"
 cp "$APP_DIR/icon.icns" "$APP_DIR/inject.js" "$app_path/Contents/Resources/"
-codesign --force --sign - "$app_path"
+bundle_id="$(plutil -extract CFBundleIdentifier raw "$APP_DIR/Info.plist")"
+codesign --force --sign - -r="designated => identifier \"$bundle_id\"" "$app_path"
 
 installed_app="/Applications/Agent Window.app"
 rm -rf "$installed_app"
