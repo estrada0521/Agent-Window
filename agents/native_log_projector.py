@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import threading
 import time
 from collections import deque
@@ -8,10 +7,12 @@ from pathlib import Path
 from typing import Callable
 
 from agents import agent_base_name
+from agents.antigravity.read_status import read_antigravity_status
 from agents.antigravity.read_updates import project_antigravity_native_log
-from agents.antigravity.resolve_path import resolve_antigravity_native_log
+from agents.antigravity.resolve_path import resolve_antigravity_native_log, resolve_antigravity_status
+from agents.claude.read_status import read_claude_status
 from agents.claude.read_updates import project_claude_native_log
-from agents.claude.resolve_path import resolve_claude_session_jsonl_path, resolve_claude_status_path
+from agents.claude.resolve_path import resolve_claude_session_jsonl_path, resolve_claude_status
 from agents.codex.read_updates import project_codex_native_log
 from agents.codex.resolve_path import resolve_codex_rollout_jsonl_path
 from agents.grok.read_updates import project_grok_native_log
@@ -32,7 +33,10 @@ _RESOLVE_BY_BASE = {
     "grok": lambda _pane_id, pane_pid: resolve_grok_updates_path(pane_pid),
 }
 
-_RESOLVE_STATUS_BY_BASE = {"claude": resolve_claude_status_path}
+_STATUS_BY_BASE = {
+    "claude": (resolve_claude_status, read_claude_status),
+    "antigravity": (resolve_antigravity_status, read_antigravity_status),
+}
 
 _PROJECT_BY_BASE = {
     "claude": project_claude_native_log,
@@ -65,8 +69,8 @@ class NativeLogProjector:
         self.mark_running = mark_running
         self.offsets: dict[str, int] = {}
         self._bindings: dict[str, str] = {}
-        self._status_paths: dict[str, str] = {}
-        self._statuses: dict[str, str] = {}
+        self._status_sources: dict[str, tuple[str, str]] = {}
+        self._statuses: dict[str, object] = {}
         self._bindings_lock = threading.Lock()
         self._project_lock = threading.Lock()
         self._watcher: NativeLogWatcher | None = None
@@ -108,7 +112,10 @@ class NativeLogProjector:
 
     def watches(self) -> set[tuple[str, str]]:
         with self._bindings_lock:
-            return {*self._bindings.items(), *self._status_paths.items()}
+            return {
+                *self._bindings.items(),
+                *((agent, path) for agent, (path, _key) in self._status_sources.items()),
+            }
 
     def refresh_bindings(self, agents: list[str] | None = None) -> None:
         panes_by_agent = self._agent_panes()
@@ -123,9 +130,8 @@ class NativeLogProjector:
                 return
             pane_id = panes_by_agent[agent]
             try:
-                if agent_base_name(agent) in _RESOLVE_STATUS_BY_BASE:
-                    self._bind_status(agent, pane_id)
                 path = _RESOLVE_BY_BASE[agent_base_name(agent)](pane_id, pane_field(pane_id, "#{pane_pid}"))
+                self._bind_status(agent, pane_id, path)
                 if not path:
                     continue
                 self.project(agent, path, start_at_end=True)
@@ -148,53 +154,62 @@ class NativeLogProjector:
             self._bindings.update(paths)
         self._wake_watcher()
 
-    def _bind_status(self, agent: str, pane_id: str) -> None:
-        path = _RESOLVE_STATUS_BY_BASE[agent_base_name(agent)](pane_id, pane_field(pane_id, "#{pane_pid}"))
-        if not path or path == self._status_paths.get(agent):
+    def _bind_status(self, agent: str, pane_id: str, log_path: str) -> None:
+        if agent_base_name(agent) not in _STATUS_BY_BASE:
+            return
+        resolve, _read = _STATUS_BY_BASE[agent_base_name(agent)]
+        source = resolve(pane_id, pane_field(pane_id, "#{pane_pid}"), log_path)
+        if not source or source == self._status_sources.get(agent):
             return
         with self._bindings_lock:
-            self._status_paths[agent] = path
+            self._status_sources[agent] = source
             self._statuses.pop(agent, None)
+        self._read_status(agent)
         self._wake_watcher()
 
-    def _read_status(self, agent: str, path: str) -> None:
-        text = Path(path).read_text(encoding="utf-8")
-        if not text:
+    def _read_status(self, agent: str) -> None:
+        _resolve, read = _STATUS_BY_BASE[agent_base_name(agent)]
+        result = read(*self._status_sources[agent])
+        if result is None:
             return
-        status = json.loads(text)["status"]
+        idle, status = result
         with self._bindings_lock:
-            previous = self._statuses.get(agent)
+            first = agent not in self._statuses
+            if not first and status == self._statuses[agent]:
+                return
             self._statuses[agent] = status
-        if status == previous:
-            return
-        if status != "idle":
+        if not idle:
             self.mark_running(agent)
-        elif previous:
+        elif not first:
             log = self.bindings().get(agent)
             if log:
                 self.project(agent, log)
             self.mark_idle(agent)
 
+    def _is_status_path(self, agent: str, path: str) -> bool:
+        source = self._status_sources.get(agent)
+        return source is not None and source[0] == path
+
     def changed(self, agent: str, path: str) -> None:
-        if path == self._status_paths.get(agent):
-            self._read_status(agent, path)
+        if self._is_status_path(agent, path):
+            self._read_status(agent)
             return
         self.project(agent, path)
-        if agent_base_name(agent) in _RESOLVE_STATUS_BY_BASE and agent not in self._status_paths:
-            self._bind_status(agent, self._agent_panes()[agent])
+        if agent not in self._status_sources:
+            self._bind_status(agent, self._agent_panes()[agent], path)
 
     def removed(self, agent: str, path: str) -> None:
-        if path != self._status_paths.get(agent):
+        if not self._is_status_path(agent, path):
             self.rebind(agent)
             return
         with self._bindings_lock:
-            del self._status_paths[agent]
+            del self._status_sources[agent]
         self.mark_idle(agent)
 
     def remove_binding(self, agent: str) -> None:
         with self._bindings_lock:
             self._bindings.pop(agent, None)
-            self._status_paths.pop(agent, None)
+            self._status_sources.pop(agent, None)
         self._wake_watcher()
 
     def _wake_watcher(self) -> None:
@@ -261,7 +276,7 @@ class NativeLogProjector:
     def push_running_display(self, agent: str, events: list[dict]) -> None:
         if self._stopped:
             return
-        if agent_base_name(agent) not in _RESOLVE_STATUS_BY_BASE:
+        if agent_base_name(agent) not in _STATUS_BY_BASE:
             self.mark_running(agent)
         normalized: list[tuple[str, str, str]] = []
         for ev in events:

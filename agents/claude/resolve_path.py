@@ -49,9 +49,9 @@ def _session_record(pane_id: str, pane_pid: str) -> tuple[Path, dict] | None:
     return matches[0] if matches else None
 
 
-def resolve_claude_status_path(pane_id: str, pane_pid: str) -> str:
+def resolve_claude_status(pane_id: str, pane_pid: str, _log_path: str) -> tuple[str, str] | None:
     match = _session_record(pane_id, pane_pid)
-    return str(match[0]) if match else ""
+    return (str(match[0]), "") if match else None
 
 
 def resolve_claude_session_jsonl_path(pane_id: str, pane_pid: str) -> str:

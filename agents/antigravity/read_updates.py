@@ -32,7 +32,6 @@ def project_antigravity_native_log(
         return
 
     scan = CompleteJsonlScan(path, start)
-    appended = False
     for line_start, entry in scan:
         compacted = entry.get("source") == "SYSTEM" and entry.get("type") == "CHECKPOINT" and entry.get("status") == "DONE"
         text, tool_calls = parse_antigravity_transcript_step(entry)
@@ -49,10 +48,6 @@ def project_antigravity_native_log(
         if not text:
             continue
         projector.append_reply(agent, path, line_start, text)
-        if not compacted:
-            appended = True
 
     projector.offsets[path] = scan.consumed
     report_skipped_lines(projector, agent, scan)
-    if appended:
-        projector.mark_idle(agent)

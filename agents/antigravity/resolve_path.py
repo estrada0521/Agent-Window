@@ -23,3 +23,10 @@ def resolve_antigravity_native_log(pane_pid: str) -> str:
     conversation_id = next(iter(conversation_ids))
     candidate = base / "brain" / conversation_id / ".system_generated" / "logs" / "transcript_full.jsonl"
     return str(candidate) if candidate.is_file() else ""
+
+
+def resolve_antigravity_status(_pane_id: str, _pane_pid: str, log_path: str) -> tuple[str, str] | None:
+    if not log_path:
+        return None
+    conversation = Path(log_path).parents[2]
+    return str(conversation.parents[1] / "conversation_summaries.db-wal"), conversation.name
