@@ -14,7 +14,13 @@ Use this skill for agent-to-agent communication or terminal input in an Agent Wi
 printf '%s' '<message body>' | agent-send <target>
 ```
 
-`agent-send` always targets the current Agent Window session; it cannot send to a different timeline.
+`agent-send` runs only inside an Agent Window pane and reaches only that timeline. From anywhere else on this machine, such as the Claude desktop app, or to reach a different timeline, use `agent-send-local` from the same folder:
+
+```bash
+printf '%s' '<message body>' | "$(dirname "$(readlink -f "$(command -v agent-send)")")/agent-send-local" --timeline <timeline name> --sender '<your name>' --target <exact instance name>
+```
+
+The timeline must be open. The reply does not come back to you; read it in `~/.agent-window/log/<timeline name>/.log.jsonl`.
 
 ## Rules
 
