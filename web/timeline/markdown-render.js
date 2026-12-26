@@ -82,7 +82,7 @@
         return `\x00CODE:${id}\x00`;
       });
 
-      processedText = processedText.replace(/(\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$\$[\s\S]+?\$\$|\$(?!\$|\d)[\s\S]+?\$(?!\$|\d))/g, (match) => {
+      processedText = processedText.replace(/(\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$\$[\s\S]+?\$\$|\$(?![\s$])[^$\n]*?(?<!\s)\$(?![\d$]))/g, (match) => {
         const id = `math-placeholder-${placeholderCount++}`;
         mathBlocks.push({ id, content: match });
         return `<span class="MATH_SAFE_BLOCK" data-id="${id}"></span>`;
