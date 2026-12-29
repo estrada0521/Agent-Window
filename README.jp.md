@@ -101,6 +101,8 @@ Agent WindowにおけるAgentプロセスは、tmux内で動く通常のCLIで�
 
 送信は`tmux send-keys`で行い、受信はCLIのログを`kqueue`で監視しています。
 
+tmuxサーバーはアプリではなくlaunchdの下で動くため、Agent Windowを終了してもagentは動き続けます。全agentごと止めるには`launchctl bootout gui/$UID/com.agentwindow.tmux`を実行します。
+
 </details>
 
 <details>

@@ -101,6 +101,8 @@ Open the CLI itself with `/openpane`, `timeline menu → tmux pane`, or by tappi
 
 Messages are sent with `tmux send-keys`; incoming messages are read from the CLI logs, watched with `kqueue`.
 
+The tmux server belongs to launchd, not to the app, so agents keep running when Agent Window quits. To stop it together with every agent, run `launchctl bootout gui/$UID/com.agentwindow.tmux`.
+
 </details>
 
 <details>

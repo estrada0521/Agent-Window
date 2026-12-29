@@ -46,6 +46,7 @@ from server.hub.actions import (
 )
 from server.hub.pages import build_hub_html_pages, error_page
 from server.request import request_view_variant
+from tmux.server import start_tmux_server
 
 _initialized = False
 repo_root = Path()
@@ -488,6 +489,7 @@ def main(argv: list[str] | None = None) -> None:
     global http_server
 
     initialize_from_argv(argv)
+    start_tmux_server()
 
     ThreadingHTTPServer.allow_reuse_address = True
     ThreadingHTTPServer.request_queue_size = 128

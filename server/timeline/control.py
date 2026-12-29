@@ -148,6 +148,7 @@ def _resume_native_logs(timeline_name: str, instances: list[str]) -> dict[str, s
 
 def _create_tmux_session(workspace: Path) -> str:
     created = run_tmux([
+            "-N",
             "new-session",
             "-d",
             "-P",
