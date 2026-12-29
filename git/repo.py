@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 import subprocess
+import tempfile
 import threading
 from pathlib import Path
 
@@ -18,9 +20,10 @@ def _git_root(workspace: str) -> Path:
     return path
 
 
-def _run_git(root: Path, *args: str) -> subprocess.CompletedProcess:
+def _run_git(root: Path, *args: str, **options) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", "--no-optional-locks", "-C", str(root), *args],
+        **options,
         check=False,
         capture_output=True,
         text=True,
@@ -306,11 +309,11 @@ def git_diff_files(workspace: str, *, commit_hash: str = "", scope: str = ""):
     commit_hash = str(commit_hash or "").strip()
     scope = str(scope or "").strip().lower()
 
-    def _run(*args):
-        return _run_git(root, *args)
+    def _run(*args, **options):
+        return _run_git(root, *args, **options)
 
-    def _diff_out(*args):
-        res = _run(*args)
+    def _diff_out(*args, **options):
+        res = _run(*args, **options)
         if res.returncode != 0:
             raise RuntimeError((res.stderr or res.stdout or "git diff failed").strip())
         return res.stdout or ""
@@ -353,19 +356,19 @@ def git_diff_files(workspace: str, *, commit_hash: str = "", scope: str = ""):
             raise RuntimeError((res.stderr or res.stdout or "git ls-files failed").strip())
         return [path for path in (res.stdout or "").split("\0") if path]
     def _append_untracked(files: list[dict], paths: list[str]) -> list[dict]:
-        seen = {str(item.get("path") or "").strip() for item in files}
-        merged = list(files)
-        for path in paths:
-            if path in seen:
-                continue
-            res = _run("diff", "--no-index", "--numstat", "-z", "--", "/dev/null", path)
-            if res.returncode not in (0, 1):
-                raise RuntimeError((res.stderr or res.stdout or "git diff failed").strip())
-            stats, _, _ = _parse_numstat(res.stdout or "")
-            entry = stats[0] if stats else {"ins": 0, "dels": 0, "changed": 0, "binary": False}
-            merged.append({"path": path, "ins": entry["ins"], "dels": 0, "changed": entry["ins"], "binary": entry["binary"], "untracked": True})
-            seen.add(path)
-        return merged
+        seen = {item["path"] for item in files}
+        paths = [path for path in paths if path not in seen]
+        if not paths:
+            return files
+        with tempfile.TemporaryDirectory() as scratch:
+            env = {**os.environ, "GIT_INDEX_FILE": f"{scratch}/index", "GIT_OBJECT_DIRECTORY": scratch}
+            blob = _diff_out("hash-object", "-w", "--stdin", env=env, input="").strip()
+            entries = "".join(f"100644 {blob}\t{path}\0" for path in paths if not path.endswith("/"))
+            _diff_out("update-index", "-z", "--index-info", env=env, input=entries)
+            stats, _, _ = _parse_numstat(_diff_out("diff", "--numstat", "-z", env=env))
+        counted = {entry["path"]: entry for entry in stats}
+        empty = {"ins": 0, "dels": 0, "changed": 0, "binary": False}
+        return files + [{"path": path, **counted.get(path, empty), "untracked": True} for path in paths]
 
     head_res = _run("rev-parse", "HEAD")
     has_head = head_res.returncode == 0

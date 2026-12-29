@@ -75,7 +75,7 @@
       setBodyHtml: (html) => {
         if (gitContent) gitContent.innerHTML = html;
       },
-      loadingHtml: '<div class="empty-state inline-loading-row"></div>',
+      loadingHtml: `<div class="empty-state inline-loading-row">${loadingIndicatorHtml()}</div>`,
       onError: (error) => setError("Git unavailable", error),
       emptyCommitsHtml: '<div class="empty-state" data-git-empty="1">No commits</div>',
       worktreeDetailClass: true,
