@@ -6,8 +6,8 @@
   <string>Agent Window</string>
   <key>CFBundleExecutable</key>
   <string>agent-window</string>
-  <key>CFBundleIconFile</key>
-  <string>icon.icns</string>
+  <key>CFBundleIconName</key>
+  <string>icon</string>
   <key>CFBundleIdentifier</key>
   <string>com.agentwindow.chat</string>
   <key>CFBundleInfoDictionaryVersion</key>
