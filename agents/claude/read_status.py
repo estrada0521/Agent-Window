@@ -11,4 +11,4 @@ def read_claude_status(path: str, _key: str) -> tuple[bool, object] | None:
     status = json.loads(text).get("status")
     if status is None:
         return None
-    return status == "idle", status
+    return status in ("idle", "shell"), status
