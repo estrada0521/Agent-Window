@@ -125,8 +125,6 @@
           : confirm("Archive " + timelineName + "?"));
       if (!confirmed) return;
       const route = isDelete ? "/delete-archived-timeline" : "/archive-timeline";
-      const archivingDocument = !isDelete && _deskSelectedTimelineName === timelineName ? _deskTimelineFrame?.contentDocument : null;
-      if (archivingDocument) archivingDocument.documentElement.dataset.archiving = "1";
       try {
         const response = await fetch(
           `${route}?timeline=${encodeURIComponent(timelineName)}&format=json&ts=${Date.now()}`,
@@ -144,7 +142,6 @@
         }
         await refreshHubTimelines(true);
       } catch (err) {
-        if (archivingDocument) delete archivingDocument.documentElement.dataset.archiving;
         setError(isDelete ? "Delete failed" : "Archive failed", err);
       }
     }

@@ -1,5 +1,6 @@
 __INCLUDE:../event-stream.js__
     let timelineEventsOpened = false;
+    let timelineEventsReconnecting = false;
     const notifyWorktreesChanged = async () => {
       try {
         await fetchGitWorktreeState();
@@ -32,6 +33,7 @@ __INCLUDE:../event-stream.js__
       "hud-error": (event) => { setError(JSON.parse(event.data)); },
       failure: (event) => { setError("Update failed", JSON.parse(event.data)); },
       open: () => {
+        timelineEventsReconnecting = false;
         setResidentError("disconnected", "");
         if (!timelineEventsOpened) {
           timelineEventsOpened = true;
@@ -44,7 +46,7 @@ __INCLUDE:../event-stream.js__
         handleWorkspaceGitChanged();
       },
       error: () => {
-        if (document.documentElement.dataset.archiving === "1") return;
-        setResidentError("disconnected", "Disconnected");
+        if (timelineEventsReconnecting) setResidentError("disconnected", "Disconnected");
+        timelineEventsReconnecting = true;
       },
     });

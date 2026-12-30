@@ -803,7 +803,6 @@ __INCLUDE:../../mobile-edge-swipe.js__
           if (!confirm(isDelete
             ? "Delete archived logs for " + n + "? This cannot be undone."
             : "Archive " + n + "?")) return;
-          if (!isDelete && n === _currentTimelineName) _timelineFrame.contentDocument.documentElement.dataset.archiving = "1";
           const form = document.createElement("form");
           form.method = "POST";
           form.action = `${isDelete ? "/delete-archived-timeline" : "/archive-timeline"}?timeline=${encodeURIComponent(n)}`;
