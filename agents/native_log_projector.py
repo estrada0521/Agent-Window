@@ -202,9 +202,12 @@ class NativeLogProjector:
         if not self._is_status_path(agent, path):
             self.rebind(agent)
             return
-        with self._bindings_lock:
-            del self._status_sources[agent]
-        self.mark_idle(agent)
+        try:
+            self._read_status(agent)
+        except FileNotFoundError:
+            with self._bindings_lock:
+                del self._status_sources[agent]
+            self.mark_idle(agent)
 
     def remove_binding(self, agent: str) -> None:
         with self._bindings_lock:
