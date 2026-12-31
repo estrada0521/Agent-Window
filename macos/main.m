@@ -724,6 +724,7 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView
         backing:NSBackingStoreBuffered defer:NO];
     self.sidebarWindow.level = self.window.level;
+    self.sidebarWindow.collectionBehavior = NSWindowCollectionBehaviorAuxiliary;
     self.sidebarWindow.title = @"Sidebar";
     self.sidebarWindow.titleVisibility = NSWindowTitleHidden;
     self.sidebarWindow.titlebarAppearsTransparent = YES;
@@ -732,7 +733,6 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
     self.sidebarWindow.releasedWhenClosed = NO;
     self.sidebarWindow.delegate = self;
     self.sidebarWindow.contentMinSize = minimum;
-    if (self.sidebarFrame) [self.sidebarWindow setFrameFromString:self.sidebarFrame];
     for (NSNumber *kind in @[ @(NSWindowCloseButton), @(NSWindowMiniaturizeButton), @(NSWindowZoomButton) ])
         [self.sidebarWindow standardWindowButton:kind.integerValue].hidden = YES;
     NSView *content = self.sidebarWindow.contentView;
@@ -750,6 +750,7 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
     self.sidebarWindow.initialFirstResponder = self.sidebarWebView;
     [self.sidebarWindow makeFirstResponder:self.sidebarWebView];
     [self.sidebarWindow orderWindow:NSWindowAbove relativeTo:self.window.windowNumber];
+    if (self.sidebarFrame) [self.sidebarWindow setFrameFromString:self.sidebarFrame];
     return self.sidebarWebView;
 }
 
