@@ -226,8 +226,12 @@
       return !!_deskTimelineFrameLoadedUrl && _deskSideBarWidth > 0;
     }
 
+    function deskSideBarIndependent() {
+      return _deskAutoWindowHeight || _deskSideBarIndependent;
+    }
+
     async function toggleDeskSideBarOutward() {
-      if (_deskAutoWindowHeight || !deskSideBarAvailable() || _deskOutwardResizeInFlight || !getNativeInvoke()) return;
+      if (deskSideBarIndependent() || !deskSideBarAvailable() || _deskOutwardResizeInFlight || !getNativeInvoke()) return;
       const edge = document.documentElement.dataset.sideBarPosition === "left" ? "left" : "right";
       _deskOutwardResizeInFlight = true;
       try {
@@ -378,7 +382,8 @@
       }
       if (event.metaKey && !event.altKey && !event.shiftKey && event.code === "KeyE") {
         event.preventDefault();
-        toggleDeskSideBar();
+        if (event.ctrlKey) sendDeskSideBarCommand("independent");
+        else toggleDeskSideBar();
         return;
       }
       if (event.metaKey && !event.altKey && !event.shiftKey && !event.ctrlKey && event.code === "KeyT") {
@@ -495,6 +500,7 @@
             fitCollapsed: _deskFitCollapsed,
             fitMessageCount: _deskFitMessageCount,
             sideBarAvailable: deskSideBarAvailable(),
+            sideBarIndependent: deskSideBarIndependent(),
           },
         });
       } catch (err) {

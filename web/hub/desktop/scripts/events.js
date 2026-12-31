@@ -11,6 +11,7 @@
           String(event.data.mode || ""),
           Number(event.data.width || 0),
         );
+        _deskSideBarIndependent = event.data.independent;
         _deskMain.style.setProperty("--side-bar-reserved-width", `${event.data.reservedWidth}px`);
         if (event.data.side === "left") document.documentElement.dataset.sideBarPosition = "left";
         else delete document.documentElement.dataset.sideBarPosition;
@@ -391,7 +392,7 @@
     _deskSideBarToggle && _deskSideBarToggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (event.altKey && !_deskAutoWindowHeight && getNativeInvoke()) { toggleDeskSideBarOutward(); return; }
+      if (event.altKey && !deskSideBarIndependent() && getNativeInvoke()) { toggleDeskSideBarOutward(); return; }
       sendDeskSideBarCommand("");
     });
     {
@@ -400,9 +401,9 @@
       let altHeld = false;
       const hideHint = () => { if (hint) hint.hidden = true; };
       const updateHint = () => {
-        if (!hint || !hovered || !_deskTimelineFrameLoadedUrl || _deskSideBarActiveMode || _deskAutoWindowHeight) { hideHint(); return; }
+        if (!hint || !hovered || !_deskTimelineFrameLoadedUrl || _deskSideBarActiveMode || deskSideBarIndependent()) { hideHint(); return; }
         const side = document.documentElement.dataset.sideBarPosition === "left" ? "left" : "right";
-        const outward = altHeld && !_deskAutoWindowHeight && !!getNativeInvoke();
+        const outward = altHeld && !!getNativeInvoke();
         hint.dataset.direction = side === "left" ? outward ? "left" : "right" : outward ? "right" : "left";
         const rect = _deskTimelineFrame.getBoundingClientRect();
         hint.style.left = `${Math.round(side === "left" ? rect.left + 22 : rect.right - 22)}px`;

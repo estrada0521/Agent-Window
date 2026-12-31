@@ -190,7 +190,7 @@ The workspace does not need to be a Git repository. In that case, the entire sid
 <details>
 <summary>Independent Sidebar</summary>
 
-In `Fit Window` mode, the sidebar becomes an independent window. Keep it at any position and size you choose.
+Turn the sidebar into an independent window with `⌃⌘E`. Keep it at any position and size you choose. In `Fit Window` mode, it is always independent.
 
 </details>
 

@@ -40,6 +40,7 @@
     const DESK_HUB_CLOSE_SWIPE_THRESHOLD = 54;
     let _deskSideBarActiveMode = "";
     let _deskSideBarWidth = 0;
+    let _deskSideBarIndependent = false;
     let _deskOutwardResizeInFlight = false;
     const _phoneViewportQuery = window.matchMedia(`(max-width: ${PHONE_VIEWPORT_MAX_PX}px)`);
     const esc = (value) => String(value || "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));

@@ -269,6 +269,8 @@ __INCLUDE:../pointer-capability.js__
     const SIDE_BAR_WIDTH_KEY = "agent_window_desktop_side_bar_width_at_default_text_size";
     const SIDE_BAR_POSITION_KEY = "agent_window_desktop_side_bar_position";
     if (localStorage.getItem(SIDE_BAR_POSITION_KEY) === "left") document.documentElement.dataset.sideBarPosition = "left";
+    const SIDE_BAR_INDEPENDENT_KEY = "agent_window_desktop_side_bar_independent";
+    let sideBarIndependent = localStorage.getItem(SIDE_BAR_INDEPENDENT_KEY) === "1";
     const GIT_REPO_POSITION_KEY = "agent_window_desktop_git_repo_position";
     if (localStorage.getItem(GIT_REPO_POSITION_KEY) === "repo-top") document.documentElement.dataset.gitRepoPosition = "repo-top";
     let sideBarOpen = false;
@@ -401,13 +403,13 @@ __INCLUDE:../pointer-capability.js__
       applySplitGitHeight();
     };
     const syncSplitGitHeightForMode = () => {
-      if (document.documentElement.dataset.autoWindowHeight === "1") {
+      if (sideBarWindow) {
         gitContent.style.height = "50%";
       } else if (_splitGitHeightInTextSize !== null) {
         applySplitGitHeight();
       } else {
         requestAnimationFrame(() => {
-          if (!sideBarOpen || document.documentElement.dataset.autoWindowHeight === "1" || _splitGitHeightInTextSize !== null) return;
+          if (!sideBarOpen || sideBarWindow || _splitGitHeightInTextSize !== null) return;
           const panelH = splitPanel.getBoundingClientRect().height;
           if (panelH > 0) setSplitGitHeight(Math.floor(panelH * 0.5));
         });
@@ -449,8 +451,8 @@ __INCLUDE:../pointer-capability.js__
       popup.close();
     };
     const syncSideBarWindow = () => {
-      const detached = sideBarOpen && document.documentElement.dataset.autoWindowHeight === "1"
-        && document.documentElement.dataset.nativeApp === "1";
+      const detached = sideBarOpen && document.documentElement.dataset.nativeApp === "1"
+        && (sideBarIndependent || document.documentElement.dataset.autoWindowHeight === "1");
       if (!detached) {
         restoreSideBarWindow();
         applySideBarWidth();
@@ -535,6 +537,7 @@ __INCLUDE:git-panel/events.js__
           width: currentSideBarWidthPx(),
           reservedWidth: Number.parseFloat(document.documentElement.style.getPropertyValue("--side-bar-reserved-width")),
           side: document.documentElement.dataset.sideBarPosition === "left" ? "left" : "right",
+          independent: sideBarIndependent,
         }, "*");
       }
     };
@@ -716,6 +719,15 @@ __INCLUDE:git-panel/events.js__
       syncPanelState();
     };
     document.getElementById("sideBarSwapBtn").addEventListener("click", swapSideBarPosition);
+    const toggleSideBarIndependent = () => {
+      if (document.documentElement.dataset.nativeApp !== "1" || document.documentElement.dataset.autoWindowHeight === "1") return;
+      sideBarIndependent = !sideBarIndependent;
+      if (sideBarIndependent) localStorage.setItem(SIDE_BAR_INDEPENDENT_KEY, "1");
+      else localStorage.removeItem(SIDE_BAR_INDEPENDENT_KEY);
+      syncSideBarWindow();
+      if (sideBarOpen) syncSplitGitHeightForMode();
+      syncPanelState();
+    };
     sideBarResizer.addEventListener("pointermove", (event) => {
       if (!_sideBarResizeState || _sideBarResizeState.pointerId !== event.pointerId) return;
       handleSideBarResizeMove(event);
@@ -1239,6 +1251,8 @@ __INCLUDE:git-panel/events.js__
         swapSideBarPosition();
       } else if (mode === "swap-git-repo") {
         swapGitRepoPosition();
+      } else if (mode === "independent") {
+        toggleSideBarIndependent();
       } else {
         toggleSideBar();
       }
@@ -1370,8 +1384,9 @@ __INCLUDE:git-panel/events.js__
         }
         if (event.metaKey && !event.altKey && !event.shiftKey && event.code === "KeyE") {
           event.preventDefault();
-          toggleSideBar();
-          if (document.documentElement.dataset.autoWindowHeight === "1") window.focus();
+          if (event.ctrlKey) toggleSideBarIndependent();
+          else toggleSideBar();
+          window.focus();
           return;
         }
         if (event.metaKey && !event.altKey && !event.shiftKey && !event.ctrlKey && event.code === "KeyT") {

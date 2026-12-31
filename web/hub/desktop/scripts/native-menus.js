@@ -135,6 +135,10 @@
         toggleDeskSideBarOutward();
         return;
       }
+      if (detail.action === "toggleSideBarIndependent") {
+        sendDeskSideBarCommand("independent");
+        return;
+      }
       if (detail.action === "swapSideBarPosition") {
         sendDeskSideBarCommand("swap");
         return;

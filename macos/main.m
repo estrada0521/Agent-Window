@@ -50,6 +50,7 @@ static const CGFloat kDefaultGlassCornerRadius = 26;
 @property (strong) AWWindow *sidebarWindow;
 @property (strong) WKWebView *sidebarWebView;
 @property (strong) NSGlassEffectView *sidebarGlass;
+@property (copy) NSString *sidebarFrame;
 @property (copy) NSString *fileDragPath;
 @property BOOL fileDragActive;
 @property (copy) NSArray<NSPasteboardType> *webDropTypes;
@@ -241,7 +242,10 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
     NSMenuItem *sideBarItem = [self action:@"toggleSideBar" title:@"Toggle Side Bar" key:@"e" mods:cmd];
     sideBarItem.enabled = sideBarAvailable;
     NSMenuItem *sideBarOutward = [self action:@"toggleSideBarOutward" title:@"Toggle Side Bar Outward" key:@"e" mods:cmd | opt];
-    sideBarOutward.enabled = sideBarAvailable;
+    sideBarOutward.enabled = sideBarAvailable && ![p[@"sideBarIndependent"] boolValue];
+    NSMenuItem *sideBarIndependent = [self action:@"toggleSideBarIndependent" title:@"Independent Side Bar" key:@"e" mods:cmd | NSEventModifierFlagControl];
+    sideBarIndependent.state = [p[@"sideBarIndependent"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff;
+    sideBarIndependent.enabled = sideBarAvailable && ![p[@"autoWindowHeight"] boolValue];
     NSMenuItem *swapSideBarPosition = [self action:@"swapSideBarPosition" title:@"Swap Side Bar Side" key:@"e" mods:cmd | shift];
     swapSideBarPosition.enabled = sideBarAvailable;
     NSMenuItem *swapGitRepoPosition = [self action:@"swapGitRepoPosition" title:@"Swap Git and Workspace" key:@"e" mods:cmd | opt | shift];
@@ -295,6 +299,7 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
             sideBarItem,
             [self action:@"toggleHubOutward" title:@"Toggle Hub Outward" key:@"b" mods:cmd | opt],
             sideBarOutward,
+            sideBarIndependent,
             swapSideBarPosition,
             swapGitRepoPosition,
         ]],
@@ -727,6 +732,7 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
     self.sidebarWindow.releasedWhenClosed = NO;
     self.sidebarWindow.delegate = self;
     self.sidebarWindow.contentMinSize = minimum;
+    if (self.sidebarFrame) [self.sidebarWindow setFrameFromString:self.sidebarFrame];
     for (NSNumber *kind in @[ @(NSWindowCloseButton), @(NSWindowMiniaturizeButton), @(NSWindowZoomButton) ])
         [self.sidebarWindow standardWindowButton:kind.integerValue].hidden = YES;
     NSView *content = self.sidebarWindow.contentView;
@@ -749,6 +755,7 @@ static NSImage *RgbaImage(NSArray<NSNumber *> *rgba) {
 
 - (void)webViewDidClose:(WKWebView *)webView {
     if (webView != self.sidebarWebView) return;
+    self.sidebarFrame = self.sidebarWindow.stringWithSavedFrame;
     [self.sidebarWindow close];
     self.sidebarWebView = nil;
     self.sidebarWindow = nil;

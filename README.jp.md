@@ -190,7 +190,7 @@ WorkspaceはGit Repoである必要はありません。その場合はSidebar�
 <details>
 <summary>Independent Sidebar</summary>
 
-`Fit Window`中は、Sidebarは独立Windowになります。好きな位置、大きさで保持できます。
+`⌃⌘E`でSidebarを独立Windowにできます。好きな位置、大きさで保持できます。`Fit Window`中は常に独立Windowになります。
 
 </details>
 
